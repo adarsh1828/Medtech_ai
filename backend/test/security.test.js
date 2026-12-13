@@ -111,6 +111,16 @@ test('clinical, operational, billing RBAC and batch Hall TV display security', a
         assert.ok(!docItem.queue_list.some(row => row.patient_name || row.reason_for_visit));
         assert.equal(docItem.session.pause_reason, undefined);
       }
+
+      const pubRes = await fetch(`${base}/opd/public-display?period=morning`);
+      const pubBody = await pubRes.json();
+      assert.equal(pubRes.status, 200);
+      assert.equal(pubBody.period, 'morning');
+      assert.ok(Array.isArray(pubBody.doctors) && pubBody.doctors.length > 0);
+      for (const docItem of pubBody.doctors) {
+        assert.ok(!docItem.queue_list.some(row => row.patient_name || row.reason_for_visit));
+        assert.equal(docItem.session.pause_reason, undefined);
+      }
     });
   } finally {
     await new Promise(resolve => server.close(resolve));

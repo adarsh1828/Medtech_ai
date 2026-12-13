@@ -766,15 +766,14 @@ function HospitalApp() {
   );
 }
 
-// A dedicated TV page has no staff navigation, stored-login access or inactivity logout.
+// A dedicated TV / public OPD page has no staff navigation, stored-login access or inactivity logout.
 export default function App() {
   if (new URLSearchParams(window.location.search).get('opdDisplay') === '1') {
     const token = new URLSearchParams(window.location.hash.slice(1)).get('token');
-    if (!token) return <main className="content-inner"><p>Ask reception for a valid OPD display link.</p></main>;
     return (
       <main className="content-inner">
-        <Suspense fallback={<div className="opd-notice">Loading Hall Display…</div>}>
-          <LiveQueueView user={{role:'opd_display'}} displayToken={token} />
+        <Suspense fallback={<div className="opd-notice">Loading Live OPD Display…</div>}>
+          <LiveQueueView user={{role:'opd_display'}} displayToken={token || undefined} publicMode={!token} />
         </Suspense>
       </main>
     );

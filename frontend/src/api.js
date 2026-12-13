@@ -29,8 +29,8 @@ export const setStoredUser = (user) => localStorage.setItem('medtech_user', JSON
 export const removeStoredUser = () => localStorage.removeItem('medtech_user');
 
 async function request(endpoint, options = {}) {
-  const { authToken, ...fetchOptions } = options;
-  const token = authToken || getStoredToken();
+  const { authToken, skipAuth, ...fetchOptions } = options;
+  const token = skipAuth ? null : (authToken || getStoredToken());
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {})
@@ -59,6 +59,7 @@ async function request(endpoint, options = {}) {
 export const api = {
   getOPDDoctors: (period = 'morning', authToken) => request(`/opd/doctors?period=${period}`, { authToken }),
   getOPDHallDisplay: (period = 'morning', authToken) => request(`/opd/hall-display?period=${period}`, { authToken }),
+  getPublicOPDDisplay: (period = 'morning') => request(`/opd/public-display?period=${encodeURIComponent(period)}`, { skipAuth: true }),
   createOPDDisplayToken: period => request('/opd/display-token', { method: 'POST', body: JSON.stringify({ period }) }),
   getOPDAssistants: () => request('/opd/assistants'),
   getOPDSession: (doctorId, period = 'morning') => request(`/opd/session?doctor_id=${doctorId}&period=${period}`),

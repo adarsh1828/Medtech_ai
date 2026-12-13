@@ -4,11 +4,16 @@ import { query, getOne } from '../db.js';
 import { snapshot, hallDisplaySnapshots, hospitalDate, sessionAction, entryAction, sessionFor, resolveDoctorPeriod, fail } from '../services/opd.js';
 
 const router = express.Router();
-router.use(authenticateToken);
 const handle = fn => async (req, res) => {
   try { await fn(req, res); }
   catch (error) { console.error('OPD:', error.message); res.status(error.status || 500).json({ error: error.status ? error.message : 'OPD update failed. Refresh and retry.' }); }
 };
+// Read-only public OPD queue board (token numbers and session state only; zero clinical/patient PII)
+router.get('/public-display', handle(async (req, res) => {
+  const period = req.query.period === 'evening' ? 'evening' : 'morning';
+  res.json(await hallDisplaySnapshots(period, hospitalDate()));
+}));
+router.use(authenticateToken);
 router.use((req, res, next) => {
   if (req.user.role === 'opd_display') {
     if (req.user.displayDate !== hospitalDate()) return res.status(403).json({ error: 'Display link expired. Ask reception for today’s link.' });
