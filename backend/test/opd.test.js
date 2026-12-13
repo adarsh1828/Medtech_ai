@@ -198,6 +198,51 @@ test('assistant-owned OPD lifecycle, concurrency, return fairness and API permis
       assert.equal(own.session.state, 'closed');
       assert.equal(own.estimated_wait_mins, null);
     });
+    await t.test('OPD Auto-Pilot Bot automates doctor 1-click flow, self check-in, and Rx auto-advance', async () => {
+      // Doctor 2 morning session has no assigned assistant and booked visits from concurrency test
+      const docTwo = { role: 'doctor', userId: 7 };
+      const patRes = await request('/opd/bot/advance', patient, { doctor_id: 2, period: 'morning', action: 'complete_next' });
+      assert.equal(patRes.status, 403);
+
+      // Patient 1 self-checks in for their first Doctor 2 morning appointment
+      const doc2Appts = await query("SELECT id FROM Appointments WHERE doctor_id = 2 AND patient_id = 1 AND time_slot = '09:00 AM' ORDER BY id");
+      assert.ok(doc2Appts.length >= 2);
+      const selfIn = await request('/opd/bot/patient-checkin', patient, { appointment_id: doc2Appts[0].id, action: 'arrive' });
+      assert.equal(selfIn.status, 200);
+      assert.equal(selfIn.body.queue_list.find(q => q.id === doc2Appts[0].id)?.queue_state, 'waiting');
+      // Patient cannot self check-in another patient's visit
+      assert.equal((await request('/opd/bot/patient-checkin', patient, { appointment_id: 2, action: 'arrive' })).status, 404);
+
+      // Doctor clicks Complete/Start on an unstarted session with zero assistant: auto-starts & brings #1 into cabin
+      const step1 = await request('/opd/bot/advance', docTwo, { period: 'morning', action: 'complete_next' });
+      assert.equal(step1.status, 200);
+      assert.equal(step1.body.session.state, 'running');
+      assert.equal(step1.body.currently_consulting?.id, doc2Appts[0].id);
+      assert.equal(step1.body.currently_consulting?.queue_state, 'in_consultation');
+
+      // Issuing Rx with auto_advance=true saves Rx, completes current patient, and calls next token automatically
+      const rxAdvance = await request('/prescriptions', docTwo, {
+        appointment_id: doc2Appts[0].id,
+        patient_id: 1,
+        diagnosis: 'Bot Auto-Advance Check',
+        medicines: [{ medicine_name: 'Paracetamol', dosage: '500mg' }],
+        auto_advance: true
+      });
+      assert.equal(rxAdvance.status, 201);
+      assert.equal((await getOne('SELECT status FROM Appointments WHERE id = ?', [doc2Appts[0].id])).status, 'completed');
+      assert.equal(rxAdvance.body.opd_bot?.currently_consulting?.id, doc2Appts[1].id);
+      assert.equal(rxAdvance.body.opd_bot?.currently_consulting?.queue_state, 'in_consultation');
+
+      // Pause, resume, skip_next, and patient self-return via Bot
+      assert.equal((await request('/opd/bot/advance', docTwo, { period: 'morning', action: 'pause' })).body.session.state, 'paused');
+      assert.equal((await request('/opd/bot/advance', docTwo, { period: 'morning', action: 'resume' })).body.session.state, 'running');
+      const skipped = await request('/opd/bot/advance', docTwo, { period: 'morning', action: 'skip_next' });
+      assert.equal(skipped.status, 200);
+      assert.equal(skipped.body.currently_consulting, null);
+      const returned = await request('/opd/bot/patient-checkin', patient, { appointment_id: doc2Appts[1].id, action: 'return' });
+      assert.equal(returned.status, 200);
+      assert.equal(returned.body.queue_list.find(q => q.id === doc2Appts[1].id)?.queue_state, 'waiting');
+    });
   } finally {
     await new Promise(resolve => server.close(resolve));
     await new Promise(resolve => db.close(resolve));

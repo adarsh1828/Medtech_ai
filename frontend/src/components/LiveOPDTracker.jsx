@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, Clock, Volume2, VolumeX, Stethoscope, UserCheck } from 'lucide-react';
+import { Activity, Clock, Volume2, VolumeX, Stethoscope, UserCheck, Bot, Play, Pause, SkipForward, CheckCircle2, RotateCcw } from 'lucide-react';
 import { api } from '../api';
 import './opd.css';
 
-export default function LiveOPDTracker({ user, onOpenPrescription, displayToken, displayOnly = false, doctorId: fixedDoctorId, period: fixedPeriod, snapshotData = null }) {
+export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated, displayToken, displayOnly = false, doctorId: fixedDoctorId, period: fixedPeriod, snapshotData = null }) {
   const [fetchedData, setFetchedData] = useState(null);
   const [doctors, setDoctors] = useState([]);
   const [doctorId, setDoctorId] = useState('');
   const [period, setPeriod] = useState('');
   const [error, setError] = useState('');
+  const [botBusy, setBotBusy] = useState(false);
+  const [botFeedback, setBotFeedback] = useState('');
   const [fetchedUpdated, setFetchedUpdated] = useState(null);
   const [sound, setSound] = useState(false);
   const lastCall = useRef(null);
@@ -16,6 +18,7 @@ export default function LiveOPDTracker({ user, onOpenPrescription, displayToken,
   const soundRef = useRef(false);
   const isPatient = user?.role === 'patient';
   const isDoctor = user?.role === 'doctor';
+  const canControlBot = ['doctor', 'admin', 'staff', 'nurse'].includes(user?.role) && !displayOnly;
   const selectedDoctor = fixedDoctorId || doctorId;
   const selectedPeriod = fixedPeriod || period;
   const data = snapshotData || fetchedData;
@@ -23,16 +26,33 @@ export default function LiveOPDTracker({ user, onOpenPrescription, displayToken,
 
   const checkChime = (result) => {
     const current = result?.currently_consulting;
-    const key = current?.queue_state === 'called' && result.session?.state === 'running' ? `${result.session.id}:${current.id}:${current.called_at}` : '';
-    if (key && lastCall.current && key !== lastCall.current && soundRef.current && audioContext.current) {
-      const context = audioContext.current;
-      const osc = context.createOscillator();
-      const gain = context.createGain();
-      osc.frequency.value = 587;
-      gain.gain.setValueAtTime(.15, context.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .7);
-      osc.connect(gain); gain.connect(context.destination);
-      osc.start(); osc.stop(context.currentTime + .7);
+    const key = ['called', 'in_consultation'].includes(current?.queue_state) && current?.called_at && result.session?.state === 'running'
+      ? `${result.session.id}:${current.id}:${current.called_at}`
+      : '';
+    if (key && lastCall.current && key !== lastCall.current && soundRef.current) {
+      if (audioContext.current) {
+        const context = audioContext.current;
+        const osc = context.createOscillator();
+        const gain = context.createGain();
+        osc.frequency.value = 587;
+        gain.gain.setValueAtTime(.15, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .7);
+        osc.connect(gain); gain.connect(context.destination);
+        osc.start(); osc.stop(context.currentTime + .7);
+      }
+      try {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(
+            `Token number ${current.token_number}, please report to ${result.doctor?.room_number || 'doctor cabin'}.`
+          );
+          utterance.lang = 'en-IN';
+          utterance.rate = 0.95;
+          window.speechSynthesis.speak(utterance);
+        }
+      } catch {
+        // Ignore speech synthesis errors on unsupported browsers
+      }
     }
     if (key) lastCall.current = key;
     else if (lastCall.current === null) lastCall.current = 'initial';
@@ -82,7 +102,60 @@ export default function LiveOPDTracker({ user, onOpenPrescription, displayToken,
   const own = data?.patient_appointment;
   const current = data?.currently_consulting;
   const waiting = data?.queue_list.filter(q => q.queue_state === 'waiting') || [];
+  const booked = data?.queue_list.filter(q => q.queue_state === 'booked') || [];
+  const nextQueued = waiting[0] || booked[0] || null;
   const running = session?.state === 'running';
+
+  const runBotAction = async (action) => {
+    if (botBusy || !data) return;
+    setBotBusy(true);
+    setError('');
+    setBotFeedback('');
+    try {
+      const updatedSnapshot = await api.opdBotAdvance({
+        doctor_id: data.doctor?.id || selectedDoctor || undefined,
+        period: session?.period || selectedPeriod || undefined,
+        action
+      });
+      setFetchedData(updatedSnapshot);
+      setFetchedUpdated(new Date());
+      checkChime(updatedSnapshot);
+      if (action === 'complete_next') {
+        const nextTok = updatedSnapshot.currently_consulting?.token_number;
+        setBotFeedback(nextTok ? `Bot updated: Token #${nextTok} is now in cabin.` : 'Visit completed. Queue is currently clear.');
+      } else if (action === 'skip_next') {
+        const nextTok = updatedSnapshot.currently_consulting?.token_number;
+        setBotFeedback(nextTok ? `Skipped previous token. Token #${nextTok} called next.` : 'Previous token skipped.');
+      } else if (action === 'pause') {
+        setBotFeedback('OPD paused by Bot. Current patient preserved.');
+      } else if (action === 'resume') {
+        setBotFeedback('OPD resumed by Bot.');
+      }
+      onBotUpdated?.();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBotBusy(false);
+    }
+  };
+
+  const runPatientCheckIn = async (action) => {
+    if (botBusy || !own) return;
+    setBotBusy(true);
+    setError('');
+    setBotFeedback('');
+    try {
+      const updatedSnapshot = await api.opdPatientCheckIn(own.id, action);
+      setFetchedData(updatedSnapshot);
+      setFetchedUpdated(new Date());
+      setBotFeedback(action === 'return' ? 'Welcome back! You have been rejoined to the queue.' : 'Checked in! You are now in the waiting queue.');
+      onBotUpdated?.();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBotBusy(false);
+    }
+  };
   const statusText = !session ? 'Loading OPD' : session.state === 'paused' ? 'Doctor temporarily unavailable · OPD paused' : session.state === 'closed' ? 'OPD session closed' : session.state === 'not_started' ? 'OPD has not started' : 'OPD running';
   const patientStatus = !own ? 'No appointment in this session' : own.queue_state === 'booked' ? 'Please check in with the OPD assistant on arrival' : own.queue_state === 'skipped' ? 'You were absent when called. Report to the assistant to rejoin.' : own.queue_state === 'called' ? 'Your token has been called. Please report to the cabin.' : own.queue_state === 'cancelled' ? 'Appointment cancelled' : own.queue_state === 'completed' ? 'Visit finished' : own.queue_state === 'in_consultation' ? (running ? 'Your consultation is in progress' : 'Your consultation is interrupted and preserved') : `Ahead of you: ${data.patients_ahead} patients. Follow the serving order below.`;
   return <section className="opd-desk opd-card" aria-label="Live OPD tracker">
@@ -101,8 +174,116 @@ export default function LiveOPDTracker({ user, onOpenPrescription, displayToken,
       </div>
     </div>
     {!displayOnly && <div className="opd-row">{!isDoctor && <label>Doctor<select value={doctorId} onChange={e => { setDoctorId(e.target.value); setPeriod(''); }}><option value="">{isPatient ? 'My appointment today' : 'Select doctor'}</option>{doctors.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}</select></label>}<label>Session<select value={period} onChange={e => setPeriod(e.target.value)}><option value="">{isPatient ? 'My appointment session' : isDoctor ? 'Active / current session' : 'Morning'}</option><option value="morning">Morning / AM</option><option value="evening">Afternoon & evening / PM</option></select></label></div>}
-    {error && <div className="opd-notice opd-warning" role="alert">Connection unavailable. Displayed information may be outdated. Retrying automatically.</div>}
+    {error && <div className="opd-notice opd-warning" role="alert">{error}</div>}
+    {botFeedback && !error && <div className="opd-notice" role="status">{botFeedback}</div>}
     <div className={`opd-notice ${!running ? 'opd-warning' : ''}`}><strong>{statusText}</strong>{session?.state === 'paused' && <p>{session.expected_return ? `${Date.parse(session.expected_return) < Date.parse(data.server_time) ? 'Return delayed. Previous estimate:' : 'Expected return:'} ${new Date(session.expected_return).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}. Waiting for staff confirmation.` : 'Return time not confirmed. Waiting estimate is unavailable.'}</p>}{session?.state === 'closed' && <p>Contact reception to arrange another session for a pending visit.</p>}</div>
+    {data && canControlBot && session?.state !== 'closed' && (
+      <div
+        className="opd-doctor-bar"
+        style={{
+          background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(16, 185, 129, 0.08) 100%)',
+          border: '1px solid rgba(37, 99, 235, 0.28)'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div className="opd-stat-icon" style={{ background: '#2563eb', color: '#ffffff', width: '38px', height: '38px', borderRadius: '10px' }}>
+            <Bot size={20} />
+          </div>
+          <div>
+            <div style={{ fontWeight: '800', fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+              OPD Auto-Pilot Bot {running ? '• Active' : session?.state === 'paused' ? '• Paused' : '• Ready'}
+            </div>
+            <div className="opd-muted">
+              {current
+                ? `Active Token #${current.token_number}${nextQueued ? ` · Next waiting: #${nextQueued.token_number}` : ' · Last token in queue'}`
+                : nextQueued
+                ? `Next ready token: #${nextQueued.token_number} (${waiting.length} checked-in, ${booked.length} booked)`
+                : 'No waiting or booked tokens for this session yet'}
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {session?.state !== 'paused' && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={botBusy || (!current && !nextQueued)}
+              onClick={() => runBotAction('complete_next')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <CheckCircle2 size={15} />
+              <span>
+                {botBusy
+                  ? 'Updating...'
+                  : current
+                  ? (nextQueued ? `Complete #${current.token_number} & Call #${nextQueued.token_number}` : `Complete #${current.token_number}`)
+                  : (nextQueued ? `Start & Call #${nextQueued.token_number}` : 'Queue Clear')}
+              </span>
+            </button>
+          )}
+          {current && session?.state === 'running' && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={botBusy}
+              onClick={() => runBotAction('skip_next')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            >
+              <SkipForward size={14} />
+              <span>Skip #{current.token_number} &amp; Next</span>
+            </button>
+          )}
+          {session?.state === 'running' && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={botBusy}
+              onClick={() => runBotAction('pause')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            >
+              <Pause size={14} />
+              <span>Break / Pause</span>
+            </button>
+          )}
+          {session?.state === 'paused' && (
+            <button
+              type="button"
+              className="btn btn-emerald btn-sm"
+              disabled={botBusy}
+              onClick={() => runBotAction('resume')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            >
+              <Play size={14} />
+              <span>Resume OPD</span>
+            </button>
+          )}
+        </div>
+      </div>
+    )}
+    {data && isPatient && !displayOnly && own && session?.state !== 'closed' && ['booked', 'skipped'].includes(own.queue_state) && (
+      <div className="opd-doctor-bar" style={{ border: '1px solid rgba(16, 185, 129, 0.35)', background: 'rgba(16, 185, 129, 0.08)' }}>
+        <div>
+          <strong style={{ fontSize: '0.92rem' }}>
+            {own.queue_state === 'booked' ? 'रुग्णालयात पोहोचलात का? Self Check-In करा' : 'तुम्ही परत आलात का? पुन्हा रांगेत सामील व्हा'}
+          </strong>
+          <div className="opd-muted">
+            {own.queue_state === 'booked'
+              ? `Token #${own.token_number} — क्लिक करताच तुम्ही थेट लाईव्ह रांगेत याल.`
+              : `Token #${own.token_number} — तुमचा जुना टोकन जपून रांगेत समाविष्ट केला जाईल.`}
+          </div>
+        </div>
+        <button
+          type="button"
+          className="btn btn-emerald btn-sm"
+          disabled={botBusy}
+          onClick={() => runPatientCheckIn(own.queue_state === 'booked' ? 'arrive' : 'return')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+        >
+          {own.queue_state === 'booked' ? <UserCheck size={15} /> : <RotateCcw size={15} />}
+          <span>{botBusy ? 'Updating...' : own.queue_state === 'booked' ? 'I Have Arrived · मी पोहोचलो' : 'I’m Back · पुन्हा रांगेत या'}</span>
+        </button>
+      </div>
+    )}
     {data && <>
       <div className="opd-doctor-bar">
         <div className="opd-doctor-meta">

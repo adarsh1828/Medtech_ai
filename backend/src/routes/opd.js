@@ -1,7 +1,7 @@
 import express from 'express';
 import { authenticateToken, requireRole, generateToken } from '../middleware/auth.js';
 import { query, getOne } from '../db.js';
-import { snapshot, hallDisplaySnapshots, hospitalDate, sessionAction, entryAction, sessionFor, resolveDoctorPeriod, fail } from '../services/opd.js';
+import { snapshot, hallDisplaySnapshots, hospitalDate, sessionAction, entryAction, botAdvance, patientBotCheckIn, sessionFor, resolveDoctorPeriod, fail } from '../services/opd.js';
 
 const router = express.Router();
 const handle = fn => async (req, res) => {
@@ -70,5 +70,12 @@ router.post('/sessions/:id/action', requireRole(['admin','staff','nurse']), hand
 router.post('/appointments/:id/action', requireRole(['admin','staff','nurse']), handle(async (req, res) => {
   await entryAction(req.user, Number(req.params.id), req.body.action, req.body.version, req.body.reason);
   res.json({ message: 'Queue updated.' });
+}));
+// MedTech OPD Auto-Pilot Bot routes
+router.post('/bot/advance', requireRole(['doctor','admin','staff','nurse']), handle(async (req, res) => {
+  res.json(await botAdvance(req.user, req.body));
+}));
+router.post('/bot/patient-checkin', requireRole(['patient']), handle(async (req, res) => {
+  res.json(await patientBotCheckIn(req.user, req.body.appointment_id, req.body.action || 'arrive'));
 }));
 export default router;

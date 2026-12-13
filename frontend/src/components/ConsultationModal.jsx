@@ -277,8 +277,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
     setMedicines(updated);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const submitPrescription = async (autoAdvance = false) => {
     if (!diagnosis.trim()) {
       setError('Please enter a clinical diagnosis.');
       return;
@@ -294,7 +293,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
       // 2. Filter valid medicines
       const validMedicines = medicines.filter(m => m.medicine_name.trim().length > 0);
 
-      // 3. Create Prescription
+      // 3. Create Prescription (optionally auto-advancing the OPD Bot queue)
       await api.createPrescription({
         appointment_id: appointment.id,
         patient_id: appointment.patient_id,
@@ -302,7 +301,8 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
         clinical_notes: clinicalNotes.trim(),
         advice: advice.trim(),
         follow_up_date: followUpDate || null,
-        medicines: validMedicines
+        medicines: validMedicines,
+        auto_advance: autoAdvance
       });
 
       onSuccess();
@@ -312,6 +312,11 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await submitPrescription(false);
   };
 
   if (!isOpen || !appointment) return null;
@@ -779,14 +784,27 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="btn btn-emerald"
-            style={{ width: '100%', marginTop: '8px' }}
-          >
-            {submitting ? 'Saving prescription...' : 'Save & Issue Prescription'}
-          </button>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '8px' }}>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn btn-outline"
+              style={{ flex: 1, minWidth: '180px' }}
+            >
+              {submitting ? 'Saving prescription...' : 'Save & Issue Prescription'}
+            </button>
+            {appointment?.status === 'in_consultation' && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => submitPrescription(true)}
+                className="btn btn-emerald"
+                style={{ flex: 1.2, minWidth: '210px' }}
+              >
+                {submitting ? 'Advancing queue...' : 'Save Rx, Complete & Call Next'}
+              </button>
+            )}
+          </div>
         </form>
       </div>
     </div>

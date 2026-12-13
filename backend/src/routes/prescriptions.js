@@ -1,6 +1,7 @@
 import express from 'express';
 import { query, getOne, run, transaction } from '../db.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
+import { botAdvance, sessionFor } from '../services/opd.js';
 
 const router = express.Router();
 
@@ -100,7 +101,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
 // POST create digital prescription (Doctor only)
 router.post('/', authenticateToken, requireRole(['doctor']), async (req, res) => {
   try {
-    const { appointment_id, patient_id, diagnosis, clinical_notes, advice, follow_up_date, medicines, vitals } = req.body;
+    const { appointment_id, patient_id, diagnosis, clinical_notes, advice, follow_up_date, medicines, auto_advance } = req.body;
 
     // Retrieve doctor record
     const doctor = await getOne('SELECT id FROM Doctors WHERE user_id = ?', [req.user.userId]);
@@ -157,9 +158,24 @@ router.post('/', authenticateToken, requireRole(['doctor']), async (req, res) =>
 
       return created;
     });
+    let opdBotSnapshot = null;
+    if (auto_advance === true && appointment_id) {
+      const appt = await getOne('SELECT time_slot, status FROM Appointments WHERE id = ?', [appointment_id]);
+      if (appt && appt.status === 'in_consultation') {
+        opdBotSnapshot = await botAdvance(req.user, {
+          doctor_id: doctor.id,
+          period: sessionFor(appt.time_slot),
+          action: 'complete_next',
+          reason: 'Rx issued (OPD Auto-Pilot Bot)'
+        });
+      }
+    }
     res.status(201).json({
-      message: 'Prescription recorded and synced with patient record.',
-      prescription: created
+      message: opdBotSnapshot
+        ? 'Prescription saved and OPD Auto-Pilot Bot advanced to the next token.'
+        : 'Prescription recorded and synced with patient record.',
+      prescription: created,
+      ...(opdBotSnapshot ? { opd_bot: opdBotSnapshot } : {})
     });
   } catch (err) {
     console.error('Error issuing prescription:', err);

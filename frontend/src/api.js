@@ -66,6 +66,8 @@ export const api = {
   getOPDTracker: (doctorId = '', period = '', authToken) => request(`/opd/tracker?doctor_id=${doctorId}&period=${period}`, { authToken }),
   opdSessionAction: (id, payload) => request(`/opd/sessions/${id}/action`, { method: 'POST', body: JSON.stringify(payload) }),
   opdEntryAction: (id, payload) => request(`/opd/appointments/${id}/action`, { method: 'POST', body: JSON.stringify(payload) }),
+  opdBotAdvance: (payload) => request('/opd/bot/advance', { method: 'POST', body: JSON.stringify(payload) }),
+  opdPatientCheckIn: (appointment_id, action = 'arrive') => request('/opd/bot/patient-checkin', { method: 'POST', body: JSON.stringify({ appointment_id, action }) }),
   // Auth
   login: (email, password) => request('/auth/login', {
     method: 'POST',

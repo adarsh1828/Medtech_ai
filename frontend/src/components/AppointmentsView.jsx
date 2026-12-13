@@ -140,6 +140,7 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
             user={user}
             onOpenConsultation={onOpenConsultation}
             onOpenPrescription={onOpenPrescription}
+            onBotUpdated={() => loadAppointments(true)}
           />
           <aside className="stay-healthy-card">
             <img

@@ -262,3 +262,146 @@ export async function hallDisplaySnapshots(period = 'morning', date = hospitalDa
     return { doctors: items, period, session_date: date, server_time: new Date().toISOString() };
   });
 }
+
+// MedTech OPD Auto-Pilot Bot: enables zero-staff 1-click progression by doctor or clinic staff
+export async function botAdvance(user, payload = {}) {
+  const { doctor_id, period, action = 'complete_next', reason = '', expected_return = null } = payload;
+  const today = hospitalDate();
+  const resMeta = await transaction(async () => {
+    let targetDoctorId = doctor_id ? Number(doctor_id) : null;
+    if (user.role === 'doctor') {
+      const ownDoc = await getOne('SELECT id FROM Doctors WHERE user_id = ?', [user.userId]);
+      if (!ownDoc) fail('Doctor profile not found.', 403);
+      targetDoctorId = ownDoc.id;
+    } else if (!['admin', 'staff', 'nurse'].includes(user.role)) {
+      fail('Only doctor or authorized OPD staff can control the OPD Bot.', 403);
+    }
+    if (!targetDoctorId) fail('Select a doctor first.', 400);
+
+    const sessionPeriod = ['morning', 'evening'].includes(period)
+      ? period
+      : await resolveDoctorPeriod(targetDoctorId, today);
+    const session = await sessionForDoctor(targetDoctorId, today, sessionPeriod);
+    const now = new Date().toISOString();
+
+    if (action === 'pause') {
+      if (session.state !== 'running') fail('Only a running session can be paused.');
+      if (expected_return && (!Number.isFinite(Date.parse(expected_return)) || Date.parse(expected_return) <= Date.now())) {
+        fail('Expected return must be in the future.', 400);
+      }
+      await run("UPDATE OPDEntries SET active_seconds = active_seconds + MAX(0, (julianday(?) - julianday(active_started_at)) * 86400), active_started_at = NULL WHERE session_id = ? AND state = 'in_consultation' AND active_started_at IS NOT NULL", [now, session.id]);
+      await run("UPDATE OPDSessions SET state = 'paused', pause_reason = ?, expected_return = ?, paused_at = ? WHERE id = ?", [String(reason || 'Doctor on short break').slice(0, 250), expected_return || null, now, session.id]);
+      await record(session, user, 'bot_pause', null, reason || 'Doctor on short break');
+      return { doctorId: targetDoctorId, period: sessionPeriod };
+    }
+
+    if (action === 'resume') {
+      if (session.state !== 'paused') fail('Session is not paused.');
+      await run("UPDATE OPDSessions SET state = 'running', pause_reason = NULL, expected_return = NULL, paused_at = NULL WHERE id = ?", [session.id]);
+      await run("UPDATE OPDEntries SET active_started_at = ? WHERE session_id = ? AND state = 'in_consultation'", [now, session.id]);
+      await record(session, user, 'bot_resume', null, 'Resumed via OPD Bot');
+      return { doctorId: targetDoctorId, period: sessionPeriod };
+    }
+
+    if (action === 'close') {
+      if (session.state === 'closed') fail('Session already closed.');
+      const active = await getOne("SELECT appointment_id FROM OPDEntries WHERE session_id = ? AND state IN ('called','in_consultation')", [session.id]);
+      if (active) fail('Finish or skip the current patient before closing.');
+      await run("UPDATE OPDSessions SET state = 'closed' WHERE id = ?", [session.id]);
+      await record(session, user, 'bot_close', null, reason || 'Closed via OPD Bot');
+      return { doctorId: targetDoctorId, period: sessionPeriod };
+    }
+
+    if (!['complete_next', 'skip_next'].includes(action)) fail('Unknown OPD Bot action.', 400);
+    if (session.state === 'closed') fail('This OPD session is closed.');
+    if (session.state === 'paused') fail('OPD is paused. Resume OPD before calling the next patient.');
+
+    // Mutual exclusion across AM/PM sessions for the same doctor on the same day
+    if (await getOne("SELECT appointment_id FROM OPDEntries WHERE doctor_id = ? AND session_date = ? AND session_id != ? AND state IN ('called','in_consultation')", [targetDoctorId, today, session.id])) {
+      fail('Another session already has an active patient for this doctor today.');
+    }
+
+    if (session.state === 'not_started') {
+      await run("UPDATE OPDSessions SET state = 'running' WHERE id = ?", [session.id]);
+      await record(session, user, 'bot_auto_start', null, 'Auto-started by OPD Bot');
+      session.state = 'running';
+    }
+
+    const rows = await entriesFor(session);
+    const active = rows.find(row => ['called', 'in_consultation'].includes(row.queue_state));
+
+    if (active) {
+      if (action === 'skip_next') {
+        await run("UPDATE OPDEntries SET state = 'skipped', active_started_at = NULL WHERE appointment_id = ?", [active.id]);
+        await run("UPDATE Appointments SET status = 'confirmed' WHERE id = ?", [active.id]);
+        await record(session, user, 'bot_skip', active.id, reason || 'No-show / skipped via OPD Bot');
+      } else {
+        await run(`UPDATE OPDEntries SET state = 'completed', completed_at = ?, active_seconds = active_seconds +
+          CASE WHEN active_started_at IS NULL THEN 0 ELSE MAX(0, (julianday(?) - julianday(active_started_at)) * 86400) END,
+          active_started_at = NULL WHERE appointment_id = ?`, [now, now, active.id]);
+        await run("UPDATE Appointments SET status = 'completed', completed_at = ? WHERE id = ?", [now, active.id]);
+        await record(session, user, 'bot_complete', active.id, reason || 'Completed via OPD Bot');
+      }
+    }
+
+    const refreshedRows = await entriesFor(session);
+    const nextCandidate =
+      refreshedRows.find(row => row.queue_state === 'waiting') ||
+      refreshedRows.find(row => row.queue_state === 'booked');
+
+    if (nextCandidate) {
+      await run("UPDATE OPDEntries SET state = 'in_consultation', called_at = ?, active_started_at = ? WHERE appointment_id = ?", [now, now, nextCandidate.id]);
+      await run("UPDATE Appointments SET status = 'in_consultation', consultation_started_at = COALESCE(consultation_started_at, ?) WHERE id = ?", [now, nextCandidate.id]);
+      await record(session, user, 'bot_call_next', nextCandidate.id, `Token #${nextCandidate.token_number} auto-called by OPD Bot`);
+    }
+
+    return { doctorId: targetDoctorId, period: sessionPeriod };
+  });
+
+  return snapshot(user, resMeta.doctorId, today, resMeta.period, user.role === 'doctor');
+}
+
+export async function patientBotCheckIn(user, appointmentId, action = 'arrive') {
+  const today = hospitalDate();
+  const info = await transaction(async () => {
+    if (user.role !== 'patient') fail('Only patients can perform self check-in.', 403);
+    const patient = await getOne('SELECT id FROM Patients WHERE user_id = ?', [user.userId]);
+    if (!patient) fail('Patient profile not found.', 404);
+    const appointment = await getOne('SELECT * FROM Appointments WHERE id = ? AND patient_id = ?', [Number(appointmentId), patient.id]);
+    if (!appointment) fail('Appointment not found.', 404);
+    if (appointment.appointment_date !== today) fail('Self check-in is only available on the day of your visit.');
+
+    const period = sessionFor(appointment.time_slot);
+    const session = await sessionForDoctor(appointment.doctor_id, today, period);
+    if (session.state === 'closed') fail('This OPD session is closed. Contact reception.');
+
+    const rows = await entriesFor(session);
+    const entry = rows.find(row => row.id === appointment.id);
+    if (!entry) fail('Queue entry not found.', 404);
+    const now = new Date().toISOString();
+
+    if (action === 'arrive') {
+      if (entry.queue_state !== 'booked') fail('You are already checked in.');
+      await run("UPDATE OPDEntries SET state = 'waiting' WHERE appointment_id = ?", [appointment.id]);
+      await run("UPDATE Appointments SET status = 'confirmed' WHERE id = ?", [appointment.id]);
+      await record(session, user, 'bot_patient_arrive', appointment.id, 'Patient self check-in');
+    } else if (action === 'return') {
+      if (entry.queue_state !== 'skipped') fail('Your token is not in the skipped list.');
+      const waiting = rows.filter(row => row.queue_state === 'waiting');
+      let index = 0;
+      for (let i = 0; i < waiting.length; i++) if (waiting[i].returned_at) index = i + 1;
+      if (index < waiting.length) index++;
+      waiting.splice(index, 0, entry);
+      for (let i = 0; i < waiting.length; i++) await run('UPDATE OPDEntries SET position = ? WHERE appointment_id = ?', [i + 1, waiting[i].id]);
+      await run("UPDATE OPDEntries SET state = 'waiting', returned_at = ? WHERE appointment_id = ?", [now, appointment.id]);
+      await run("UPDATE Appointments SET status = 'confirmed' WHERE id = ?", [appointment.id]);
+      await record(session, user, 'bot_patient_return', appointment.id, 'Skipped patient rejoined via Bot');
+    } else {
+      fail('Unknown patient check-in action.', 400);
+    }
+
+    return { doctorId: appointment.doctor_id, period };
+  });
+
+  return snapshot(user, info.doctorId, today, info.period, true);
+}
