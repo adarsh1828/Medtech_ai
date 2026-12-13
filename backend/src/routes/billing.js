@@ -5,7 +5,7 @@ import { authenticateToken, requireRole } from '../middleware/auth.js';
 const router = express.Router();
 
 // GET all invoices with optional filtering & summary KPIs
-router.get('/', authenticateToken, async (req, res) => {
+router.get('/', authenticateToken, requireRole(['admin', 'patient', 'staff']), async (req, res) => {
   try {
     const { status, patient_id, search } = req.query;
 
@@ -82,7 +82,7 @@ router.get('/', authenticateToken, async (req, res) => {
 });
 
 // GET single invoice details with hospital branding for print/receipt
-router.get('/:id', authenticateToken, async (req, res) => {
+router.get('/:id', authenticateToken, requireRole(['admin', 'patient', 'staff']), async (req, res) => {
   try {
     const inv = await getOne(
       `SELECT inv.*,
@@ -217,7 +217,7 @@ router.post('/', authenticateToken, requireRole(['doctor', 'admin', 'staff']), a
 });
 
 // PATCH pay invoice (record cash, UPI, card, or insurance)
-router.patch('/:id/pay', authenticateToken, async (req, res) => {
+router.patch('/:id/pay', authenticateToken, requireRole(['admin', 'patient', 'staff']), async (req, res) => {
   try {
     const invoiceId = req.params.id;
     const { payment_method = 'upi', transaction_ref } = req.body;
@@ -225,6 +225,13 @@ router.patch('/:id/pay', authenticateToken, async (req, res) => {
     const existing = await getOne('SELECT * FROM Invoices WHERE id = ?', [invoiceId]);
     if (!existing) {
       return res.status(404).json({ error: 'Invoice not found.' });
+    }
+
+    if (req.user.role === 'patient') {
+      const patient = await getOne('SELECT id FROM Patients WHERE user_id = ?', [req.user.userId]);
+      if (!patient || existing.patient_id !== patient.id) {
+        return res.status(403).json({ error: 'Unauthorized to pay this invoice.' });
+      }
     }
 
     if (existing.payment_status === 'paid') {

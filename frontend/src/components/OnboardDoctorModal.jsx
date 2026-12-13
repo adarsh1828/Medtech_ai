@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, UserPlus, Stethoscope, Building2, Shield, CheckCircle } from 'lucide-react';
+import { X, UserPlus } from 'lucide-react';
 import { api } from '../api';
 
 export default function OnboardDoctorModal({ isOpen, onClose, onSuccess }) {

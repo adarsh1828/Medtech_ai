@@ -1,22 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Receipt, 
-  CreditCard, 
   Plus, 
   Search, 
   Printer, 
   CheckCircle2, 
   Clock, 
-  QrCode, 
   DollarSign, 
-  Building2, 
-  User, 
-  Stethoscope, 
-  Calendar, 
   X, 
   Trash2, 
-  ArrowUpRight,
-  ShieldAlert
+  ArrowUpRight
 } from 'lucide-react';
 import { api } from '../api';
 import { formatCurrency } from '../utils/currency';

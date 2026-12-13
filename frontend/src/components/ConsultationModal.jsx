@@ -5,16 +5,12 @@ import {
   Plus, 
   Trash2, 
   HeartPulse, 
-  FileText, 
-  CheckCircle, 
   AlertTriangle, 
-  ShieldAlert, 
   Sparkles,
   Mic,
   MicOff,
   Radio,
-  AlertOctagon,
-  Volume2
+  AlertOctagon
 } from 'lucide-react';
 import { api } from '../api';
 

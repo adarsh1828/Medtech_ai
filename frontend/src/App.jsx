@@ -1,25 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { api, getStoredUser, setStoredUser, setStoredToken, removeStoredToken, removeStoredUser } from './api';
 import Sidebar from './components/Sidebar';
 import TopHeader from './components/TopHeader';
-import DashboardView from './components/DashboardView';
-import AppointmentsView from './components/AppointmentsView';
-import BedsView from './components/BedsView';
-import DoctorsView from './components/DoctorsView';
-import PrescriptionsView from './components/PrescriptionsView';
-import LabReportsView from './components/LabReportsView';
-import AITriageView from './components/AITriageView';
-import BillingView from './components/BillingView';
-import OPDAssistantView from './components/OPDAssistantView';
-import LiveQueueView from './components/LiveQueueView';
-import GlobalSearchModal from './components/GlobalSearchModal';
-import BookAppointmentModal from './components/BookAppointmentModal';
-import ConsultationModal from './components/ConsultationModal';
-import OnboardDoctorModal from './components/OnboardDoctorModal';
-import EmergencySOSModal from './components/EmergencySOSModal';
-import AuthPage from './components/AuthPage';
-import NurseStationView from './components/NurseStationView';
-import HousekeepingView from './components/HousekeepingView';
+const DashboardView = lazy(() => import('./components/DashboardView'));
+const AppointmentsView = lazy(() => import('./components/AppointmentsView'));
+const BedsView = lazy(() => import('./components/BedsView'));
+const DoctorsView = lazy(() => import('./components/DoctorsView'));
+const PrescriptionsView = lazy(() => import('./components/PrescriptionsView'));
+const LabReportsView = lazy(() => import('./components/LabReportsView'));
+const AITriageView = lazy(() => import('./components/AITriageView'));
+const BillingView = lazy(() => import('./components/BillingView'));
+const OPDAssistantView = lazy(() => import('./components/OPDAssistantView'));
+const LiveQueueView = lazy(() => import('./components/LiveQueueView'));
+const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal'));
+const BookAppointmentModal = lazy(() => import('./components/BookAppointmentModal'));
+const ConsultationModal = lazy(() => import('./components/ConsultationModal'));
+const OnboardDoctorModal = lazy(() => import('./components/OnboardDoctorModal'));
+const EmergencySOSModal = lazy(() => import('./components/EmergencySOSModal'));
+const AuthPage = lazy(() => import('./components/AuthPage'));
+const NurseStationView = lazy(() => import('./components/NurseStationView'));
+const HousekeepingView = lazy(() => import('./components/HousekeepingView'));
 import { 
   Calendar, 
   FileText, 
@@ -288,10 +288,12 @@ function HospitalApp() {
   // If user is not logged in, display full-screen AuthPage
   if (!user) {
     return (
-      <AuthPage
-        onLoginSuccess={handleLoginSuccess}
-        hospitalInfo={hospitalInfo}
-      />
+      <Suspense fallback={<div className="content-inner">Loading MedTech AI…</div>}>
+        <AuthPage
+          onLoginSuccess={handleLoginSuccess}
+          hospitalInfo={hospitalInfo}
+        />
+      </Suspense>
     );
   }
 
@@ -327,6 +329,7 @@ function HospitalApp() {
         />
 
         <main className="content-inner" key={refreshKey}>
+          <Suspense fallback={<div className="opd-notice">Loading module…</div>}>
           {activeTab === 'opd-assistant' && ['admin','staff','nurse'].includes(user?.role) && <OPDAssistantView user={user} />}
 
           {activeTab === 'dashboard' && user?.role === 'admin' && (
@@ -421,60 +424,73 @@ function HospitalApp() {
               onOpenPrescription={handleOpenPrescriptionView}
             />
           )}
+          </Suspense>
         </main>
       </div>
 
       {/* Modals */}
-      <GlobalSearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        onNavigate={(tab) => setActiveTab(tab)}
-      />
+      <Suspense fallback={null}>
+        {isSearchOpen && (
+          <GlobalSearchModal
+            isOpen={isSearchOpen}
+            onClose={() => setIsSearchOpen(false)}
+            onNavigate={(tab) => setActiveTab(tab)}
+          />
+        )}
 
-      <OnboardDoctorModal
-        isOpen={isOnboardDoctorOpen}
-        onClose={() => setIsOnboardDoctorOpen(false)}
-        onSuccess={() => {
-          triggerDataRefresh();
-          setActiveTab('doctors');
-        }}
-      />
+        {isOnboardDoctorOpen && (
+          <OnboardDoctorModal
+            isOpen={isOnboardDoctorOpen}
+            onClose={() => setIsOnboardDoctorOpen(false)}
+            onSuccess={() => {
+              triggerDataRefresh();
+              setActiveTab('doctors');
+            }}
+          />
+        )}
 
-      <BookAppointmentModal
-        isOpen={isBookOpen}
-        onClose={() => {
-          setIsBookOpen(false);
-          setPreselectedReason('');
-        }}
-        user={user}
-        preselectedDeptId={preselectedDeptId}
-        preselectedDocId={preselectedDocId}
-        preselectedReason={preselectedReason}
-        onBookingSuccess={() => {
-          triggerDataRefresh();
-          setActiveTab('appointments');
-        }}
-      />
+        {isBookOpen && (
+          <BookAppointmentModal
+            isOpen={isBookOpen}
+            onClose={() => {
+              setIsBookOpen(false);
+              setPreselectedReason('');
+            }}
+            user={user}
+            preselectedDeptId={preselectedDeptId}
+            preselectedDocId={preselectedDocId}
+            preselectedReason={preselectedReason}
+            onBookingSuccess={() => {
+              triggerDataRefresh();
+              setActiveTab('appointments');
+            }}
+          />
+        )}
 
-      <ConsultationModal
-        isOpen={isConsultationOpen}
-        onClose={() => {
-          setIsConsultationOpen(false);
-          setActiveConsultationAppt(null);
-        }}
-        appointment={activeConsultationAppt}
-        onSuccess={() => {
-          triggerDataRefresh();
-          setActiveTab('prescriptions');
-        }}
-      />
+        {isConsultationOpen && (
+          <ConsultationModal
+            isOpen={isConsultationOpen}
+            onClose={() => {
+              setIsConsultationOpen(false);
+              setActiveConsultationAppt(null);
+            }}
+            appointment={activeConsultationAppt}
+            onSuccess={() => {
+              triggerDataRefresh();
+              setActiveTab('prescriptions');
+            }}
+          />
+        )}
 
-      <EmergencySOSModal
-        isOpen={isEmergencyOpen}
-        onClose={() => setIsEmergencyOpen(false)}
-        hospitalInfo={hospitalInfo}
-        user={user}
-      />
+        {isEmergencyOpen && (
+          <EmergencySOSModal
+            isOpen={isEmergencyOpen}
+            onClose={() => setIsEmergencyOpen(false)}
+            hospitalInfo={hospitalInfo}
+            user={user}
+          />
+        )}
+      </Suspense>
 
       {/* Inactivity Auto-Logout Security Modal */}
       {showIdleWarning && (
@@ -755,7 +771,13 @@ export default function App() {
   if (new URLSearchParams(window.location.search).get('opdDisplay') === '1') {
     const token = new URLSearchParams(window.location.hash.slice(1)).get('token');
     if (!token) return <main className="content-inner"><p>Ask reception for a valid OPD display link.</p></main>;
-    return <main className="content-inner"><LiveQueueView user={{role:'opd_display'}} displayToken={token} /></main>;
+    return (
+      <main className="content-inner">
+        <Suspense fallback={<div className="opd-notice">Loading Hall Display…</div>}>
+          <LiveQueueView user={{role:'opd_display'}} displayToken={token} />
+        </Suspense>
+      </main>
+    );
   }
   return <HospitalApp />;
 }

@@ -1,7 +1,9 @@
 import express from 'express';
 import { query, getOne, run } from '../db.js';
+import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
+router.use(authenticateToken, requireRole(['nurse', 'admin', 'doctor']));
 
 // GET all patient vitals logs
 router.get('/vitals', async (req, res) => {

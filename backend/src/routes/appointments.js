@@ -2,7 +2,7 @@ import express from 'express';
 import { query, getOne, run, transaction } from '../db.js';
 import { authenticateToken } from '../middleware/auth.js';
 
-import { snapshot, hospitalDate, sessionFor, fail } from '../services/opd.js';
+import { snapshot, hospitalDate, sessionFor, resolveDoctorPeriod, fail } from '../services/opd.js';
 
 const router = express.Router();
 
@@ -72,14 +72,24 @@ router.get('/', authenticateToken, async (req, res) => {
 router.get('/live-tracker', authenticateToken, async (req, res) => {
   try {
     let doctorId = Number(req.query.doctor_id);
-    let period = req.query.period || 'morning';
-    if (req.user.role === 'patient' && !doctorId) {
-      const own = await getOne(`SELECT a.* FROM Appointments a JOIN Patients p ON p.id = a.patient_id WHERE p.user_id = ? AND a.appointment_date = ? ORDER BY CASE WHEN a.status IN ('completed','cancelled') THEN 1 ELSE 0 END, a.id LIMIT 1`, [req.user.userId, hospitalDate()]);
-      if (own) { doctorId = own.doctor_id; period = sessionFor(own.time_slot); }
+    let period = req.query.period || '';
+    const today = hospitalDate();
+    if (req.user.role === 'patient') {
+      const own = await getOne(
+        `SELECT a.* FROM Appointments a JOIN Patients p ON p.id = a.patient_id
+         WHERE p.user_id = ? AND a.appointment_date = ? ${doctorId ? 'AND a.doctor_id = ?' : ''}
+         ORDER BY CASE WHEN a.status IN ('completed','cancelled') THEN 1 ELSE 0 END, a.id LIMIT 1`,
+        doctorId ? [req.user.userId, today, doctorId] : [req.user.userId, today]
+      );
+      if (own) { doctorId ||= own.doctor_id; period ||= sessionFor(own.time_slot); }
     }
-    if (req.user.role === 'doctor') doctorId = (await getOne('SELECT id FROM Doctors WHERE user_id = ?', [req.user.userId]))?.id;
+    if (req.user.role === 'doctor') {
+      doctorId = (await getOne('SELECT id FROM Doctors WHERE user_id = ?', [req.user.userId]))?.id;
+      if (!doctorId) fail('Doctor profile not found.', 404);
+      if (!period) period = await resolveDoctorPeriod(doctorId, today);
+    }
     if (!doctorId) doctorId = (await getOne("SELECT id FROM Doctors WHERE status = 'approved' OR status IS NULL ORDER BY id LIMIT 1"))?.id;
-    const data = await snapshot(req.user, doctorId, hospitalDate(), period, true);
+    const data = await snapshot(req.user, doctorId, today, period || 'morning', true);
     data.active_doctors = await query("SELECT id, full_name, specialization FROM Doctors WHERE status = 'approved' OR status IS NULL ORDER BY full_name");
     res.json(data);
   } catch (err) { res.status(err.status || 500).json({ error: err.message }); }

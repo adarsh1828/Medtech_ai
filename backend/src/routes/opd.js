@@ -1,7 +1,7 @@
 import express from 'express';
 import { authenticateToken, requireRole, generateToken } from '../middleware/auth.js';
 import { query, getOne } from '../db.js';
-import { snapshot, hospitalDate, sessionAction, entryAction, sessionFor, fail } from '../services/opd.js';
+import { snapshot, hallDisplaySnapshots, hospitalDate, sessionAction, entryAction, sessionFor, resolveDoctorPeriod, fail } from '../services/opd.js';
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -27,18 +27,30 @@ router.get('/doctors', handle(async (req, res) => {
     WHERE d.status = 'approved' OR d.status IS NULL ORDER BY d.full_name`, [hospitalDate(), req.query.period || 'morning']);
   res.json({ doctors });
 }));
+router.get('/hall-display', handle(async (req, res) => {
+  const period = req.query.period || 'morning';
+  res.json(await hallDisplaySnapshots(period, hospitalDate()));
+}));
 router.get('/assistants', requireRole(['admin']), handle(async (req, res) => {
   res.json({ assistants: await query("SELECT id, full_name, role FROM Users WHERE role IN ('staff','nurse','admin') ORDER BY full_name") });
 }));
 router.get('/tracker', handle(async (req, res) => {
   let { doctor_id, period } = req.query;
   const today = hospitalDate();
-  if (req.user.role === 'patient' && !doctor_id) {
-    const appointment = await getOne(`SELECT a.* FROM Appointments a JOIN Patients p ON p.id = a.patient_id
-      WHERE p.user_id = ? AND a.appointment_date = ? ORDER BY CASE WHEN a.status IN ('completed','cancelled') THEN 1 ELSE 0 END, a.id LIMIT 1`, [req.user.userId, today]);
-    if (appointment) { doctor_id = appointment.doctor_id; period ||= sessionFor(appointment.time_slot); }
+  if (req.user.role === 'patient') {
+    const appointment = await getOne(
+      `SELECT a.* FROM Appointments a JOIN Patients p ON p.id = a.patient_id
+       WHERE p.user_id = ? AND a.appointment_date = ? ${doctor_id ? 'AND a.doctor_id = ?' : ''}
+       ORDER BY CASE WHEN a.status IN ('completed','cancelled') THEN 1 ELSE 0 END, a.id LIMIT 1`,
+      doctor_id ? [req.user.userId, today, Number(doctor_id)] : [req.user.userId, today]
+    );
+    if (appointment) { doctor_id ||= appointment.doctor_id; period ||= sessionFor(appointment.time_slot); }
   }
-  if (req.user.role === 'doctor') doctor_id = (await getOne('SELECT id FROM Doctors WHERE user_id = ?', [req.user.userId]))?.id;
+  if (req.user.role === 'doctor') {
+    doctor_id = (await getOne('SELECT id FROM Doctors WHERE user_id = ?', [req.user.userId]))?.id;
+    if (!doctor_id) fail('Doctor profile not found.', 404);
+    if (!period) period = await resolveDoctorPeriod(doctor_id, today);
+  }
   if (!doctor_id) doctor_id = (await getOne("SELECT id FROM Doctors WHERE status = 'approved' OR status IS NULL ORDER BY id LIMIT 1"))?.id;
   if (!doctor_id) fail('No available doctors.', 404);
   res.json(await snapshot(req.user, Number(doctor_id), today, period || 'morning', true));

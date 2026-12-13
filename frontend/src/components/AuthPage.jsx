@@ -5,15 +5,11 @@ import {
   UserCheck, 
   Lock, 
   Mail, 
-  User, 
-  Phone, 
-  Award, 
   Building2, 
   HeartPulse, 
   Globe, 
   Sun, 
   Moon, 
-  ChevronRight, 
   CheckCircle2, 
   ArrowRight,
   Activity,
@@ -43,18 +39,9 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState(null);
   const [doctorPendingApproval, setDoctorPendingApproval] = useState(false);
-  const [registeredDoctorEmail, setRegisteredDoctorEmail] = useState('');
+  const [registeredDoctorEmail] = useState('');
   const [pendingApprovalNotice, setPendingApprovalNotice] = useState(null);
   const [loginSecurityInfo, setLoginSecurityInfo] = useState(null); // { remainingAttempts, isLocked, lockedMinutes, attemptCount }
-
-  // 2FA OTP state for Doctor Registration
-  const [docOtp, setDocOtp] = useState('');
-  const [docOtpSent, setDocOtpSent] = useState(false);
-  const [docOtpVerified, setDocOtpVerified] = useState(false);
-  const [sendingDocOtp, setSendingDocOtp] = useState(false);
-  const [verifyingDocOtp, setVerifyingDocOtp] = useState(false);
-  const [docOtpHint, setDocOtpHint] = useState('');
-  const [docOtpTimer, setDocOtpTimer] = useState(0);
 
   // Forgot Password / Reset state
   const [forgotStep, setForgotStep] = useState(1); // 1: Email, 2: OTP, 3: New Password
@@ -104,7 +91,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
     phone: '',
     designation: 'Medical Director & Chief Executive',
     hospital_name: '',
-    setup_key: 'MEDTECH-ADMIN-2026'
+    setup_key: ''
   });
 
   // Nurse Registration state
@@ -217,16 +204,6 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
 
   useEffect(() => {
     let interval = null;
-    if (docOtpTimer > 0) {
-      interval = setInterval(() => {
-        setDocOtpTimer(t => t - 1);
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [docOtpTimer]);
-
-  useEffect(() => {
-    let interval = null;
     if (forgotOtpTimer > 0) {
       interval = setInterval(() => {
         setForgotOtpTimer(t => t - 1);
@@ -234,44 +211,6 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
     }
     return () => clearInterval(interval);
   }, [forgotOtpTimer]);
-
-  const handleSendDocOtp = async () => {
-    if (!docForm.email || !docForm.email.includes('@')) {
-      setError('Please enter a valid professional email address first.');
-      return;
-    }
-    setSendingDocOtp(true);
-    setError('');
-    try {
-      const res = await api.sendOtp(docForm.email, 'doctor_registration');
-      setDocOtpSent(true);
-      setDocOtpVerified(false);
-      setDocOtpHint(res.demoOtp || '');
-      setDocOtpTimer(60);
-    } catch (err) {
-      setError(err.message || 'Failed to dispatch verification OTP.');
-    } finally {
-      setSendingDocOtp(false);
-    }
-  };
-
-  const handleVerifyDocOtp = async () => {
-    if (!docOtp || docOtp.trim().length !== 6) {
-      setError('Please enter the 6-digit verification code.');
-      return;
-    }
-    setVerifyingDocOtp(true);
-    setError('');
-    try {
-      await api.verifyOtp(docForm.email, docOtp.trim(), 'doctor_registration');
-      setDocOtpVerified(true);
-      setDocOtpHint('');
-    } catch (err) {
-      setError(err.message || 'Invalid or expired OTP code.');
-    } finally {
-      setVerifyingDocOtp(false);
-    }
-  };
 
   const handleRegisterDoctor = async (e) => {
     e.preventDefault();
@@ -2236,10 +2175,10 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                     <label className="form-label">Setup Secret Key *</label>
                     <div style={{ position: 'relative' }}>
                       <input
-                        type="text"
+                        type="password"
                         required
                         className="form-input"
-                        placeholder="MEDTECH-ADMIN-2026"
+                        placeholder="Enter hospital admin setup key"
                         value={adminForm.setup_key}
                         onChange={(e) => setAdminForm({ ...adminForm, setup_key: e.target.value })}
                         style={{ fontFamily: 'var(--font-mono)' }}

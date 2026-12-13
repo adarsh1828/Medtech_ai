@@ -58,6 +58,7 @@ async function request(endpoint, options = {}) {
 
 export const api = {
   getOPDDoctors: (period = 'morning', authToken) => request(`/opd/doctors?period=${period}`, { authToken }),
+  getOPDHallDisplay: (period = 'morning', authToken) => request(`/opd/hall-display?period=${period}`, { authToken }),
   createOPDDisplayToken: period => request('/opd/display-token', { method: 'POST', body: JSON.stringify({ period }) }),
   getOPDAssistants: () => request('/opd/assistants'),
   getOPDSession: (doctorId, period = 'morning') => request(`/opd/session?doctor_id=${doctorId}&period=${period}`),
@@ -124,35 +125,10 @@ export const api = {
   deleteDoctor: (id) => request(`/admin/doctors/${id}`, {
     method: 'DELETE'
   }),
-  getPendingDoctors: () => request('/admin/pending-staff').then(res => ({ pendingDoctors: res.pendingDoctors || [] })),
   getPendingStaff: () => request('/admin/pending-staff'),
   approveStaff: (staffType, id, action) => request('/admin/approve-staff', {
     method: 'POST',
     body: JSON.stringify({ staffType, id, action })
-  }),
-  approveDoctor: (id) => request(`/admin/approve-staff`, {
-    method: 'POST',
-    body: JSON.stringify({ staffType: 'doctor', id, action: 'approve' })
-  }),
-  rejectDoctor: (id, reason = '') => request(`/admin/approve-staff`, {
-    method: 'POST',
-    body: JSON.stringify({ staffType: 'doctor', id, action: 'reject' })
-  }),
-  approveNurse: (id) => request(`/admin/approve-staff`, {
-    method: 'POST',
-    body: JSON.stringify({ staffType: 'nurse', id, action: 'approve' })
-  }),
-  rejectNurse: (id) => request(`/admin/approve-staff`, {
-    method: 'POST',
-    body: JSON.stringify({ staffType: 'nurse', id, action: 'reject' })
-  }),
-  approveCleaner: (id) => request(`/admin/approve-staff`, {
-    method: 'POST',
-    body: JSON.stringify({ staffType: 'cleaning', id, action: 'approve' })
-  }),
-  rejectCleaner: (id) => request(`/admin/approve-staff`, {
-    method: 'POST',
-    body: JSON.stringify({ staffType: 'cleaning', id, action: 'reject' })
   }),
 
 
@@ -167,7 +143,6 @@ export const api = {
     method: 'POST',
     body: JSON.stringify(payload)
   }),
-  getLiveQueueTracker: (doctorId = '') => request(`/appointments/live-tracker${doctorId ? `?doctor_id=${doctorId}` : ''}`),
   updateAppointmentStatus: (id, status, remark = '') => request(`/appointments/${id}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ status, completion_remark: remark })

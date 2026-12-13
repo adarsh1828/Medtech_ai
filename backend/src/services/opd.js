@@ -3,6 +3,24 @@ import { query, getOne, run, transaction } from '../db.js';
 import { hospitalDate } from '../utils/hospitalTime.js';
 export { hospitalDate };
 export const sessionFor = slot => /PM/i.test(slot || '') ? 'evening' : 'morning';
+export async function resolveDoctorPeriod(doctorId, date = hospitalDate()) {
+  if (!doctorId) return 'morning';
+  const active = await getOne(
+    `SELECT period FROM OPDSessions WHERE doctor_id = ? AND session_date = ? AND state IN ('running','paused') ORDER BY CASE WHEN state = 'running' THEN 0 ELSE 1 END, id LIMIT 1`,
+    [doctorId, date]
+  );
+  if (active) return active.period;
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }).format(new Date()));
+  const currentPeriod = hour >= 12 ? 'evening' : 'morning';
+  const appt = await getOne(
+    `SELECT time_slot FROM Appointments WHERE doctor_id = ? AND appointment_date = ?
+     ORDER BY CASE status WHEN 'in_consultation' THEN 0 WHEN 'confirmed' THEN 1 WHEN 'scheduled' THEN 2 ELSE 3 END,
+       CASE WHEN (CASE WHEN UPPER(time_slot) LIKE '%PM%' THEN 'evening' ELSE 'morning' END) = ? THEN 0 ELSE 1 END,
+       id LIMIT 1`,
+    [doctorId, date, currentPeriod]
+  );
+  return appt ? sessionFor(appt.time_slot) : currentPeriod;
+}
 export function fail(message, status = 409) { throw Object.assign(new Error(message), { status }); }
 let schemaPromise;
 export function initializeOPD() {
@@ -184,6 +202,38 @@ export async function entryAction(user, appointmentId, action, version, reason =
   });
 }
 
+async function buildSnapshotPayload({ doctor, session, rows, own = null, publicOnly = false }) {
+  const waiting = rows.filter(row => row.queue_state === 'waiting');
+  const active = rows.find(row => ['called','in_consultation'].includes(row.queue_state));
+  const ahead = own?.queue_state === 'waiting' ? Math.max(0, waiting.findIndex(row => row.id === own.id)) + (active ? 1 : 0) : 0;
+  const durations = rows.filter(row => row.queue_state === 'completed' && row.active_seconds > 0).map(row => row.active_seconds / 60);
+  const average = durations.length ? durations.reduce((sum, value) => sum + value, 0) / durations.length : 8;
+  const elapsed = active ? active.active_seconds / 60 + (active.active_started_at ? Math.max(0, Date.now() - Date.parse(active.active_started_at)) / 60000 : 0) : 0;
+  const estimate = own?.queue_state === 'waiting' && session.state === 'running' ? Math.ceil(Math.max(0, ahead - (active ? 1 : 0)) * average + (active ? Math.max(2, average - elapsed) : 0)) : null;
+  const safe = row => row ? { id: row.id, token_number: row.token_number, queue_state: row.queue_state, status: row.status, time_slot: row.time_slot, position: row.position, called_at: row.called_at } : null;
+  let sessionData;
+  if (publicOnly) {
+    sessionData = { id: session.id, doctor_id: session.doctor_id, session_date: session.session_date, period: session.period,
+      state: session.state, expected_return: session.expected_return, updated_at: session.updated_at, version: session.version };
+  } else {
+    const names = await query('SELECT id, full_name FROM Users WHERE id IN (?, ?, ?)', [session.primary_user_id, session.backup_user_id, session.operator_user_id]);
+    const name = id => names.find(row => row.id === id)?.full_name || 'Not assigned';
+    sessionData = { ...session, primary_name: name(session.primary_user_id), backup_name: name(session.backup_user_id), operator_name: name(session.operator_user_id) };
+  }
+  return {
+    doctor, session: sessionData,
+    queue_list: publicOnly ? rows.map(safe) : rows,
+    patient_appointment: own, currently_consulting: publicOnly ? safe(active) : active || null,
+    next_waiting: publicOnly ? safe(waiting[0]) : waiting[0] || null,
+    patients_ahead: ahead, estimated_wait_mins: estimate,
+    estimated_wait_range: estimate === null ? null : [Math.max(0, Math.floor(estimate * .75)), Math.ceil(estimate * 1.25)],
+    journey_step: own?.queue_state === 'completed' ? 4 : own?.queue_state === 'in_consultation' ? 3 : ['waiting','called','skipped'].includes(own?.queue_state) ? 2 : 1,
+    stale_consultation: session.state === 'running' && active?.queue_state === 'in_consultation' && elapsed > Math.max(20, average * 2),
+    server_time: new Date().toISOString(),
+    events: publicOnly ? [] : await query(`SELECT e.*, u.full_name AS actor_name FROM OPDEvents e JOIN Users u ON u.id = e.actor_id WHERE session_id = ? ORDER BY e.id DESC LIMIT 30`, [session.id])
+  };
+}
+
 export async function snapshot(user, doctorId, date = hospitalDate(), period = 'morning', publicOnly = false) {
   return transaction(async () => {
     const session = await sessionForDoctor(doctorId, date, period);
@@ -193,29 +243,22 @@ export async function snapshot(user, doctorId, date = hospitalDate(), period = '
     const rows = await entriesFor(session);
     const patient = user.role === 'patient' ? await getOne('SELECT id FROM Patients WHERE user_id = ?', [user.userId]) : null;
     const own = rows.find(row => row.patient_id === patient?.id && !['completed','cancelled'].includes(row.queue_state)) || rows.find(row => row.patient_id === patient?.id) || null;
-    const waiting = rows.filter(row => row.queue_state === 'waiting');
-    const active = rows.find(row => ['called','in_consultation'].includes(row.queue_state));
-    const ahead = own?.queue_state === 'waiting' ? Math.max(0, waiting.findIndex(row => row.id === own.id)) + (active ? 1 : 0) : 0;
-    const durations = rows.filter(row => row.queue_state === 'completed' && row.active_seconds > 0).map(row => row.active_seconds / 60);
-    const average = durations.length ? durations.reduce((sum, value) => sum + value, 0) / durations.length : 8;
-    const elapsed = active ? active.active_seconds / 60 + (active.active_started_at ? Math.max(0, Date.now() - Date.parse(active.active_started_at)) / 60000 : 0) : 0;
-    const estimate = own?.queue_state === 'waiting' && session.state === 'running' ? Math.ceil(Math.max(0, ahead - (active ? 1 : 0)) * average + (active ? Math.max(2, average - elapsed) : 0)) : null;
-    const safe = row => row ? { id: row.id, token_number: row.token_number, queue_state: row.queue_state, status: row.status, time_slot: row.time_slot, position: row.position, called_at: row.called_at } : null;
-    const names = await query('SELECT id, full_name FROM Users WHERE id IN (?, ?, ?)', [session.primary_user_id, session.backup_user_id, session.operator_user_id]);
-    const name = id => names.find(row => row.id === id)?.full_name || 'Not assigned';
-    const publicSession = { id: session.id, doctor_id: session.doctor_id, session_date: session.session_date, period: session.period,
-      state: session.state, expected_return: session.expected_return, updated_at: session.updated_at, version: session.version };
-    return {
-      doctor, session: publicOnly ? publicSession : { ...session, primary_name: name(session.primary_user_id), backup_name: name(session.backup_user_id), operator_name: name(session.operator_user_id) },
-      queue_list: publicOnly ? rows.map(safe) : rows,
-      patient_appointment: own, currently_consulting: publicOnly ? safe(active) : active || null,
-      next_waiting: publicOnly ? safe(waiting[0]) : waiting[0] || null,
-      patients_ahead: ahead, estimated_wait_mins: estimate,
-      estimated_wait_range: estimate === null ? null : [Math.max(0, Math.floor(estimate * .75)), Math.ceil(estimate * 1.25)],
-      journey_step: own?.queue_state === 'completed' ? 4 : own?.queue_state === 'in_consultation' ? 3 : ['waiting','called','skipped'].includes(own?.queue_state) ? 2 : 1,
-      stale_consultation: session.state === 'running' && active?.queue_state === 'in_consultation' && elapsed > Math.max(20, average * 2),
-      server_time: new Date().toISOString(),
-      events: publicOnly ? [] : await query(`SELECT e.*, u.full_name AS actor_name FROM OPDEvents e JOIN Users u ON u.id = e.actor_id WHERE session_id = ? ORDER BY e.id DESC LIMIT 30`, [session.id])
-    };
+    return buildSnapshotPayload({ doctor, session, rows, own, publicOnly });
+  });
+}
+
+export async function hallDisplaySnapshots(period = 'morning', date = hospitalDate()) {
+  if (!['morning', 'evening'].includes(period)) fail('Choose a valid session.', 400);
+  return transaction(async () => {
+    const doctors = await query(`SELECT d.id, d.full_name, d.specialization, d.room_number, dep.name AS department_name,
+      dep.floor_number FROM Doctors d LEFT JOIN Departments dep ON dep.id = d.department_id
+      WHERE d.status = 'approved' OR d.status IS NULL ORDER BY d.full_name`);
+    const items = [];
+    for (const doctor of doctors) {
+      const session = await sessionForDoctor(doctor.id, date, period);
+      const rows = await entriesFor(session);
+      items.push(await buildSnapshotPayload({ doctor, session, rows, own: null, publicOnly: true }));
+    }
+    return { doctors: items, period, session_date: date, server_time: new Date().toISOString() };
   });
 }

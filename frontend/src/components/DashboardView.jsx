@@ -6,22 +6,13 @@ import {
   BedDouble, 
   Activity, 
   ArrowUpRight, 
-  AlertCircle, 
   Sparkles, 
-  CheckCircle2, 
-  Clock,
-  Building2,
-  ChevronRight,
-  ShieldAlert,
-  ArrowRight,
-  ShieldCheck,
-  QrCode,
-  PhoneCall,
-  Flame,
-  Zap,
-  Radio,
-  Tv,
-  HeartPulse
+  Building2, 
+  ChevronRight, 
+  ShieldCheck, 
+  QrCode, 
+  Flame, 
+  Tv
 } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';

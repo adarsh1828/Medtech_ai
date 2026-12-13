@@ -1,21 +1,17 @@
 import React, { useState } from 'react';
 import { 
-  AlertTriangle, 
   PhoneCall, 
   Ambulance, 
-  MapPin, 
   ShieldAlert, 
   X, 
   CheckCircle2, 
-  Activity, 
-  Heart,
   Radio
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { api } from '../api';
 
 export default function EmergencySOSModal({ isOpen, onClose, hospitalInfo, user }) {
-  const { t } = useLanguage();
+  useLanguage();
   const [sosSent, setSosSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [incidentId, setIncidentId] = useState(null);

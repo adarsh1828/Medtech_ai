@@ -136,7 +136,20 @@ test('assistant-owned OPD lifecycle, concurrency, return fairness and API permis
       assert.equal(tracker.status, 200);
       assert.equal(tracker.body.patient_appointment.id, 1);
       assert.ok(!tracker.body.queue_list.some(row => row.patient_name || row.reason_for_visit));
+      const docTracker = await request('/opd/tracker?doctor_id=2', {role:'doctor',userId:4});
+      assert.equal(docTracker.status, 200);
+      assert.equal(docTracker.body.doctor.id, 1);
+      assert.equal(docTracker.body.session.period, 'morning');
       assert.equal((await request('/opd/session?doctor_id=1', patient)).status, 403);
+    });
+    await t.test('doctor tracker auto-selects evening session when only PM appointments exist', async () => {
+      await run(`INSERT INTO Appointments (id, patient_id, doctor_id, department_id, appointment_date, time_slot, token_number, status, reason_for_visit)
+        VALUES (10, 2, 2, 1, ?, '03:00 PM', 201, 'confirmed', 'PM checkup')`, [hospitalDate()]);
+      const docTwo = await request('/opd/tracker', {role:'doctor',userId:7});
+      assert.equal(docTwo.status, 200);
+      assert.equal(docTwo.body.doctor.id, 2);
+      assert.equal(docTwo.body.session.period, 'evening');
+      assert.equal(docTwo.body.next_waiting.token_number, 201);
     });
     await t.test('TV tokens are read-only, hide clinical data and expire at hospital midnight', async () => {
       const issued = await request('/opd/display-token', admin, {period:'morning'});

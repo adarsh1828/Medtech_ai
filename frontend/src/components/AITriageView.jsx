@@ -3,19 +3,11 @@ import {
   Sparkles, 
   Activity, 
   AlertTriangle, 
-  CheckCircle2, 
-  ShieldAlert, 
   Building2, 
-  Stethoscope, 
-  ArrowRight,
-  Brain,
-  HeartPulse,
-  Clock,
-  ShieldCheck,
-  Mic,
-  MicOff,
-  Flame,
-  Volume2
+  ArrowRight, 
+  Clock, 
+  Mic, 
+  MicOff
 } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
@@ -90,7 +82,7 @@ const PRESETS = [
 ];
 
 export default function AITriageView({ onBookWithDepartment }) {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const [symptomText, setSymptomText] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);

@@ -5,7 +5,7 @@ import { authenticateToken, requireRole } from '../middleware/auth.js';
 const router = express.Router();
 
 // GET all beds with optional filtering
-router.get('/', authenticateToken, async (req, res) => {
+router.get('/', authenticateToken, requireRole(['admin', 'doctor', 'nurse', 'staff']), async (req, res) => {
   try {
     const { ward_type, status, department_id } = req.query;
 

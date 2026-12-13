@@ -1,5 +1,5 @@
 import express from 'express';
-import { query, getOne } from '../db.js';
+import { query } from '../db.js';
 import { authenticateToken } from '../middleware/auth.js';
 
 const router = express.Router();

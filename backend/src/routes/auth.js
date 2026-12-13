@@ -1,6 +1,6 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
-import { query, getOne, run } from '../db.js';
+import { getOne, run } from '../db.js';
 import { generateToken, authenticateToken } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -111,7 +111,7 @@ router.post('/send-otp', async (req, res) => {
       success: true,
       message: `6-digit security code sent to ${cleanEmail}. Valid for 10 minutes.`,
       email: cleanEmail,
-      demoOtp: otpCode // Provided in response for easy testing in live demo
+      ...(process.env.ALLOW_DEMO_OTP === 'true' ? { demoOtp: otpCode } : {})
     });
   } catch (err) {
     console.error('Error sending OTP:', err);
@@ -297,8 +297,8 @@ router.post('/register-admin', async (req, res) => {
       });
     }
 
-    const MASTER_KEY = process.env.ADMIN_SETUP_KEY || 'MEDTECH-ADMIN-2026';
-    if (setup_key.trim() !== MASTER_KEY) {
+    const MASTER_KEY = process.env.ADMIN_SETUP_KEY || (process.env.STRICT_PRODUCTION === 'true' ? null : 'MEDTECH-ADMIN-2026');
+    if (!MASTER_KEY || setup_key.trim() !== MASTER_KEY) {
       return res.status(403).json({
         error: 'Invalid Hospital Master Setup Key. Authorization denied.'
       });

@@ -9,13 +9,11 @@ import {
   Clock, 
   Sparkles, 
   ChevronDown, 
-  Building2, 
   Globe, 
   Check, 
   Sun, 
   Moon,
   Search,
-  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   HeartPulse
@@ -35,7 +33,7 @@ export default function TopHeader({
   onToggleSidebar 
 }) {
   const { language, setLanguage, t, supportedLanguages, currentLangMeta } = useLanguage();
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { toggleTheme, isDark } = useTheme();
   const [timeStr, setTimeStr] = useState('');
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const langDropdownRef = useRef(null);

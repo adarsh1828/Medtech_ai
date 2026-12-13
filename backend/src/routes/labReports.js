@@ -5,7 +5,7 @@ import { authenticateToken, requireRole } from '../middleware/auth.js';
 const router = express.Router();
 
 // GET all available lab tests
-router.get('/tests', async (req, res) => {
+router.get('/tests', authenticateToken, async (req, res) => {
   try {
     const tests = await query('SELECT * FROM LabTests ORDER BY category, test_name');
     res.json({ tests });
@@ -15,7 +15,7 @@ router.get('/tests', async (req, res) => {
 });
 
 // GET patient lab reports
-router.get('/', authenticateToken, async (req, res) => {
+router.get('/', authenticateToken, requireRole(['admin', 'doctor', 'nurse', 'patient', 'staff']), async (req, res) => {
   try {
     const { patient_id } = req.query;
     let sql = `

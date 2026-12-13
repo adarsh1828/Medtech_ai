@@ -1,19 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
   FileText, 
-  Stethoscope, 
-  User, 
-  Calendar, 
   Pill, 
   Printer, 
-  Search, 
-  Download, 
   Share2, 
-  CheckCircle2, 
-  ShieldCheck, 
-  QrCode, 
-  Clock, 
-  HeartPulse 
+  ShieldCheck 
 } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';

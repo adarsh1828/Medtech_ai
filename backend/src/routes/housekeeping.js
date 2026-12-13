@@ -3,6 +3,7 @@ import { query, getOne, run } from '../db.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
+router.use(authenticateToken, requireRole(['cleaning', 'admin']));
 
 // Helper: Calculate live dynamic status (clean, due, overdue)
 function calculateHygieneStatus(lastCleanedAt, frequencyHours) {

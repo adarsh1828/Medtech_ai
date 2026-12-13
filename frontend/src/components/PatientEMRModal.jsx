@@ -5,16 +5,10 @@ import {
   FileText, 
   HeartPulse, 
   FlaskConical, 
-  Calendar, 
   Pill, 
-  Stethoscope, 
-  Clock, 
   ShieldAlert, 
   Printer, 
   RefreshCw, 
-  Building2, 
-  CheckCircle2,
-  Activity,
   AlertCircle
 } from 'lucide-react';
 import { api } from '../api';

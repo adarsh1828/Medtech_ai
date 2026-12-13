@@ -215,7 +215,9 @@ export async function initializeDatabase() {
           run("DELETE FROM FailedLoginAttempts WHERE identifier LIKE '%ramesh%'")
         ]).catch(() => {});
       }
-      await seedRichPrototypeData().catch(() => {});
+      if (process.env.SEED_DEMO_DATA !== 'false') {
+        await seedRichPrototypeData().catch(() => {});
+      }
       isSchemaVerified = true;
       console.log('⚡ Schema and clinical data verified. Instant startup bypass active.');
       return;
@@ -843,10 +845,12 @@ export async function initializeDatabase() {
   }
 
   // Seed rich prototype demo data (Prescriptions, Lab Reports, Live Queue, Vitals)
-  try {
-    await seedRichPrototypeData();
-  } catch (err) {
-    console.error('Rich prototype data seed warning:', err.message);
+  if (process.env.SEED_DEMO_DATA !== 'false') {
+    try {
+      await seedRichPrototypeData();
+    } catch (err) {
+      console.error('Rich prototype data seed warning:', err.message);
+    }
   }
 }
 

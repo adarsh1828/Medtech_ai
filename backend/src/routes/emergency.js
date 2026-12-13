@@ -1,11 +1,11 @@
 import express from 'express';
 import { query, getOne, run } from '../db.js';
-import { authenticateToken } from '../middleware/auth.js';
+import { authenticateToken, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
 
 // POST trigger new Emergency SOS
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req, res) => {
   try {
     const { 
       patient_name = 'Anonymous Caller', 
@@ -35,7 +35,7 @@ router.post('/', async (req, res) => {
 });
 
 // GET active emergency incidents (for Command Center, Nurse Station, Top Header)
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, requireRole(['admin', 'doctor', 'nurse', 'staff']), async (req, res) => {
   try {
     const incidents = await query(
       `SELECT * FROM EmergencyIncidents 
@@ -52,7 +52,7 @@ router.get('/', async (req, res) => {
 });
 
 // PATCH update incident status (dispatch ambulance or resolve)
-router.patch('/:id', authenticateToken, async (req, res) => {
+router.patch('/:id', authenticateToken, requireRole(['admin', 'doctor', 'nurse', 'staff']), async (req, res) => {
   try {
     const { status, notes } = req.body;
     const { id } = req.params;

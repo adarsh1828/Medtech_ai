@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, Clock, Stethoscope, Building2, User, CheckCircle2, Sparkles } from 'lucide-react';
+import { X, Calendar, Sparkles } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
 

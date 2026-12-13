@@ -1,4 +1,4 @@
-import { query, getOne, run } from './db.js';
+import { getOne, run } from './db.js';
 import { hospitalDate } from './utils/hospitalTime.js';
 
 export async function seedRichPrototypeData() {
@@ -34,6 +34,12 @@ export async function seedRichPrototypeData() {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `).catch(() => {});
+
+    // Ensure core prototype doctors with live queue appointments are approved on fresh databases
+    const approvedDoc = await getOne("SELECT id FROM Doctors WHERE status = 'approved' LIMIT 1");
+    if (!approvedDoc) {
+      await run("UPDATE Doctors SET status = 'approved', is_on_duty = 1, approved_at = COALESCE(approved_at, CURRENT_TIMESTAMP) WHERE full_name LIKE '%Ramesh%' OR full_name LIKE '%Rajesh%' OR full_name LIKE '%Sunita%'");
+    }
 
     // Lookup Doctors
     const docRamesh = await getOne("SELECT id, full_name, department_id FROM Doctors WHERE full_name LIKE '%Ramesh%' LIMIT 1");

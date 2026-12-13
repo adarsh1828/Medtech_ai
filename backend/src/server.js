@@ -51,14 +51,16 @@ const allowedOrigins = [
   'https://medtech-ai.vercel.app',
   'http://localhost:5173',
   'http://localhost:3000',
-  'http://localhost:5000'
+  'http://localhost:5000',
+  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : [])
 ];
+const vercelProjectOrigin = /^https:\/\/medtech-ai(-[a-z0-9-]+)?\.vercel\.app$/;
 
 app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (like mobile apps, curl, server-to-server)
     if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+    if (allowedOrigins.includes(origin) || vercelProjectOrigin.test(origin)) {
       return callback(null, true);
     }
     return callback(new Error('Cross-Origin Request Blocked by Medtech Security Policy.'));
@@ -140,8 +142,7 @@ app.get('/api/health', async (req, res) => {
     status: 'healthy',
     timestamp: new Date().toISOString(),
     service: 'MedTech AI Hospital Management System API',
-    turso_connected: isTurso,
-    turso_env_keys: Object.keys(process.env).filter(k => k.toLowerCase().includes('turso'))
+    turso_connected: isTurso
   });
 });
 
