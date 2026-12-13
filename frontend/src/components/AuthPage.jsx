@@ -14,6 +14,7 @@ import {
   ArrowRight,
   Activity,
   Sparkles,
+  Calendar,
   KeyRound,
   Eye,
   EyeOff,
@@ -484,27 +485,43 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
               alignItems: 'center',
               gap: '8px'
             }}>
-              <span>{hospitalInfo?.hospital_name || 'CITY MULTI-SPECIALTY HOSPITAL'}</span>
+              <span>{hospitalInfo?.hospital_name || 'MedTech AI'}</span>
               <span style={{
                 fontSize: '0.65rem',
                 padding: '2px 8px',
                 borderRadius: '12px',
-                background: 'rgba(6, 182, 212, 0.15)',
-                border: '1px solid rgba(6, 182, 212, 0.3)',
-                color: '#38bdf8',
+                background: 'rgba(37, 99, 235, 0.12)',
+                border: '1px solid rgba(37, 99, 235, 0.28)',
+                color: 'var(--primary)',
                 fontWeight: '700'
               }}>
                 MEDTECH AI
               </span>
             </div>
             <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-              {hospitalInfo?.tagline || 'AI-Powered Clinical Hospital Operating System'}
+              {hospitalInfo?.tagline || 'Smarter Healthcare & Real-Time OPD Queue Platform'}
             </div>
           </div>
         </div>
 
-        {/* Right side controls: Language switcher & Theme toggle */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Center/Right Nav Pills + Language & Theme Controls */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            className="hide-on-mobile btn btn-outline"
+            onClick={() => window.open('/?opdDisplay=1', '_blank', 'noopener,noreferrer')}
+            style={{ padding: '7px 14px', fontSize: '0.78rem', borderRadius: '999px' }}
+          >
+            <Activity size={14} /> Track OPD
+          </button>
+          <button
+            type="button"
+            className="hide-on-mobile btn btn-primary"
+            onClick={() => { setTab('login'); setError(''); }}
+            style={{ padding: '7px 16px', fontSize: '0.78rem', borderRadius: '999px' }}
+          >
+            Login <ArrowRight size={14} />
+          </button>
           {/* Language Dropdown */}
           <div style={{ position: 'relative' }}>
             <button
@@ -604,156 +621,149 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
         zIndex: 2
       }}>
         <div className="auth-split-layout">
-          {/* Left Hero Telemetry Panel (Visible on Desktop >= 1024px) */}
+          {/* Left Hero Showcase Panel (Visible on Desktop >= 1024px) */}
           <div className="hide-on-mobile" style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '24px',
-            paddingRight: '12px'
+            gap: '18px',
+            paddingRight: '8px'
           }}>
-            {/* Live Hospital Telemetry Badge */}
+            {/* Live Hospital Badge */}
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '10px',
+              gap: '8px',
               padding: '6px 14px',
-              borderRadius: '20px',
-              background: 'rgba(6, 182, 212, 0.1)',
-              border: '1px solid rgba(6, 182, 212, 0.3)',
+              borderRadius: '999px',
+              background: isDark ? 'rgba(6, 182, 212, 0.1)' : 'rgba(37, 99, 235, 0.08)',
+              border: isDark ? '1px solid rgba(6, 182, 212, 0.3)' : '1px solid rgba(37, 99, 235, 0.22)',
               width: 'fit-content'
             }}>
               <span className="telemetry-beacon-live" />
-              <span style={{ fontSize: '0.75rem', fontWeight: '800', color: '#38bdf8', letterSpacing: '0.05em' }}>
-                🟢 24/7 CLINICAL OS • NABH LEVEL-1 ACCREDITED
+              <span style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--primary)', letterSpacing: '0.04em' }}>
+                24/7 CLINICAL OS • NABH LEVEL-1 ACCREDITED
               </span>
             </div>
 
-            {/* Futuristic Hero Title */}
+            {/* Hero Headline & Actions */}
             <div>
               <h1 style={{
-                fontSize: '2.5rem',
+                fontSize: '2.55rem',
                 fontFamily: 'var(--font-display)',
                 fontWeight: '800',
                 color: 'var(--text-primary)',
-                lineHeight: 1.15,
-                letterSpacing: '-0.02em',
+                lineHeight: 1.12,
+                letterSpacing: '-0.025em',
                 marginBottom: '12px'
               }}>
-                Smart Clinical <br />
+                Smarter Healthcare, <br />
                 <span style={{
-                  background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 50%, #8b5cf6 100%)',
+                  background: isDark
+                    ? 'linear-gradient(135deg, #38bdf8 0%, #60a5fa 60%, #a78bfa 100%)'
+                    : 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent'
                 }}>
-                  Hospital Operating System
+                  Better Patient Experience.
                 </span>
               </h1>
               <p style={{
                 color: 'var(--text-secondary)',
-                fontSize: '0.92rem',
-                lineHeight: 1.6,
-                maxWidth: '480px'
+                fontSize: '0.95rem',
+                lineHeight: 1.55,
+                maxWidth: '500px',
+                marginBottom: '18px'
               }}>
-                A paperless, enterprise-grade clinical management ecosystem featuring AI symptom triage, digital e-prescriptions with drug-drug contraindication shields, and live OPD queue broadcasting.
+                Manage appointments, track live OPD queues like &ldquo;Where is My Train&rdquo;, and connect with doctors in real time.
               </p>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => { setTab('register'); setError(''); }}
+                  style={{ borderRadius: '999px', padding: '11px 22px', fontSize: '0.9rem' }}
+                >
+                  Get Started <ArrowRight size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => window.open('/?opdDisplay=1', '_blank', 'noopener,noreferrer')}
+                  style={{ borderRadius: '999px', padding: '11px 20px', fontSize: '0.9rem' }}
+                >
+                  <Activity size={16} color="var(--primary)" /> Track Live OPD
+                </button>
+              </div>
             </div>
 
-            {/* Live Cardiac Waveform Display Card */}
-            <div className="glass-card-futuristic" style={{
-              padding: '16px 20px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '16px'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{
-                  width: '42px',
-                  height: '42px',
-                  borderRadius: '10px',
-                  background: 'rgba(16, 185, 129, 0.15)',
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  <HeartPulse size={22} color="#10b981" className="heartbeat-icon" />
+            {/* 3D Medical Illustration Banner */}
+            <div className="auth-hero-illustration">
+              <img
+                src="/images/hero-doctor-hospital.jpg"
+                alt="MedTech AI Doctor and Smart Hospital"
+                style={{ width: '100%', height: '240px', objectFit: 'cover', objectPosition: 'center 25%', display: 'block' }}
+              />
+              <div style={{
+                position: 'absolute',
+                left: '14px',
+                bottom: '14px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '7px 14px',
+                borderRadius: '999px',
+                background: 'rgba(15, 23, 42, 0.78)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid rgba(255, 255, 255, 0.22)',
+                color: '#ffffff',
+                fontSize: '0.74rem',
+                fontWeight: '700'
+              }}>
+                <HeartPulse size={15} color="#60a5fa" />
+                Live OPD Tracking & AI Triage Active
+              </div>
+            </div>
+
+            {/* 4 Feature Pills matching mockup */}
+            <div className="auth-feature-pills" style={{ maxWidth: '560px' }}>
+              <div className="glass-card-futuristic" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(37, 99, 235, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Calendar size={17} color="#2563eb" />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: '800', color: '#10b981' }}>
-                    PATIENT CARE TELEMETRY
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                    Active Vitals Monitoring & OPD Tokens
-                  </div>
+                  <div style={{ fontWeight: '700', fontSize: '0.82rem', color: 'var(--text-primary)' }}>Easy Appointment Booking</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Instant OPD slot & token booking</div>
                 </div>
               </div>
 
-              {/* Animated ECG Waveform */}
-              <svg width="120" height="28" viewBox="0 0 120 28" fill="none" style={{ overflow: 'visible' }}>
-                <path
-                  d="M0 14 H30 L36 3 L44 25 L52 2 L60 26 L66 10 L72 14 H120"
-                  stroke="#10b981"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="ecg-monitor-line"
-                />
-              </svg>
-            </div>
-
-            {/* 4 Feature Telemetry Micro-Cards */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, 1fr)',
-              gap: '14px',
-              maxWidth: '490px'
-            }}>
-              <div className="glass-card-futuristic" style={{ padding: '14px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                  <Sparkles size={16} color="#38bdf8" />
-                  <span style={{ fontWeight: '700', fontSize: '0.85rem', color: 'var(--text-primary)' }}>
-                    AI Clinical Triage
-                  </span>
+              <div className="glass-card-futuristic" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Activity size={17} color="#10b981" />
                 </div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  Automated symptom severity analysis & drug contraindication warnings.
+                <div>
+                  <div style={{ fontWeight: '700', fontSize: '0.82rem', color: 'var(--text-primary)' }}>Live OPD Tracker</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Real-time token status & wait alerts</div>
                 </div>
               </div>
 
-              <div className="glass-card-futuristic" style={{ padding: '14px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                  <Activity size={16} color="#34d399" />
-                  <span style={{ fontWeight: '700', fontSize: '0.85rem', color: 'var(--text-primary)' }}>
-                    Zero-Wait Queue
-                  </span>
+              <div className="glass-card-futuristic" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(14, 165, 233, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Shield size={17} color="#0284c7" />
                 </div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  Live waiting hall token broadcasting with Web Audio chimes.
+                <div>
+                  <div style={{ fontWeight: '700', fontSize: '0.82rem', color: 'var(--text-primary)' }}>Secure & Reliable</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Role-isolated data & lockout defense</div>
                 </div>
               </div>
 
-              <div className="glass-card-futuristic" style={{ padding: '14px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                  <Building2 size={16} color="#f59e0b" />
-                  <span style={{ fontWeight: '700', fontSize: '0.85rem', color: 'var(--text-primary)' }}>
-                    UPI QR Settlement
-                  </span>
+              <div className="glass-card-futuristic" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(139, 92, 246, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Sparkles size={17} color="#7c3aed" />
                 </div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  Instant digital payments in ₹ INR via PhonePe, GPay, Paytm.
-                </div>
-              </div>
-
-              <div className="glass-card-futuristic" style={{ padding: '14px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                  <Shield size={16} color="#fb7185" />
-                  <span style={{ fontWeight: '700', fontSize: '0.85rem', color: 'var(--text-primary)' }}>
-                    Cyber Hardened
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  10-attempt lockout, audit logs & idle session auto-clearance.
+                <div>
+                  <div style={{ fontWeight: '700', fontSize: '0.82rem', color: 'var(--text-primary)' }}>Better Healthcare for All</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>AI triage, e-Rx & INR UPI billing</div>
                 </div>
               </div>
             </div>
@@ -762,17 +772,48 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
           {/* Right Column: Portal Authentication Card */}
           <div style={{
             width: '100%',
-            maxWidth: tab === 'login' ? '540px' : '680px',
+            maxWidth: tab === 'login' ? '730px' : '680px',
             margin: '0 auto',
             transition: 'max-width 0.25s ease'
           }}>
             {/* Main Card */}
-            <div className="glass-card auth-card-wrapper" style={{
-              borderRadius: '20px',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderTop: '1px solid rgba(6, 182, 212, 0.45)',
-              boxShadow: '0 20px 50px -10px rgba(0, 0, 0, 0.6), 0 0 30px rgba(6, 182, 212, 0.1)'
-            }}>
+            <div
+              className={`glass-card auth-card-wrapper auth-login-split ${tab === 'login' ? 'is-login-mode' : ''}`}
+              style={{
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #dce7f7',
+                boxShadow: isDark ? '0 20px 50px -10px rgba(0, 0, 0, 0.6)' : '0 22px 50px rgba(29, 78, 216, 0.12)'
+              }}
+            >
+              {/* Left 3D Doctor Panel matching Top-Right Login Mockup */}
+              <div className="auth-login-visual">
+                <div>
+                  <div className="auth-login-visual-badge">
+                    <HeartPulse size={14} /> MedTech Care
+                  </div>
+                  <h3 className="auth-login-visual-title" style={{ marginTop: '14px' }}>
+                    Your Health <br />Our Priority
+                  </h3>
+                  <p className="auth-login-visual-sub" style={{ marginTop: '8px' }}>
+                    Fast check-ins, live token queues, and digital prescriptions in one portal.
+                  </p>
+                </div>
+                <img
+                  src="/images/login-female-doctor.jpg"
+                  alt="MedTech Specialist Doctor"
+                  style={{
+                    width: 'calc(100% + 16px)',
+                    marginLeft: '-8px',
+                    marginTop: '12px',
+                    borderRadius: '14px 14px 0 0',
+                    objectFit: 'cover',
+                    objectPosition: 'top center',
+                    maxHeight: '295px',
+                    boxShadow: '0 -8px 24px rgba(15, 23, 42, 0.16)'
+                  }}
+                />
+              </div>
+
+              <div className="auth-login-form-pane">
             {/* Header / Lock or Key Badge */}
             {tab === 'forgot_password' ? (
               <div style={{ textAlign: 'center', marginBottom: '22px' }}>
@@ -814,10 +855,12 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                   <Lock size={26} />
                 </div>
                 <h2 style={{ fontSize: '1.5rem', fontFamily: 'var(--font-display)', fontWeight: '700', color: 'var(--text-primary)' }}>
-                  {t('auth.portalAccess', 'Hospital Portal Authentication')}
+                  {tab === 'login' ? t('auth.welcomeBack', 'Welcome Back!') : t('auth.portalAccess', 'Create Your Account')}
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '4px' }}>
-                  {t('auth.loginSubtitle', 'Select your role or enter your credentials to open your medical dashboard')}
+                  {tab === 'login'
+                    ? t('auth.loginSubtitle', 'Sign in to continue to your MedTech AI portal')
+                    : 'Register or select your hospital role below'}
                 </p>
               </div>
             )}
@@ -2613,6 +2656,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                 </button>
               </form>
             )}
+              </div>
           </div>
 
           {/* Footer info badges */}

@@ -98,6 +98,34 @@ export default function OPDAssistantView({ user }) {
         {session.state === 'closed' && <div className="opd-notice">Session closed. Pending patients retain their tokens. Cancel the old visit and book the agreed new session from Appointments.</div>}
         {data.stale_consultation && <div className="opd-notice opd-warning">Long consultation: verify doctor availability. The system has preserved the current patient.</div>}
       </div>
+
+      {/* Featured Next / Active Patient Token Card matching OPD Dashboard Mockup */}
+      <div className="opd-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          <img
+            src="/images/doctor-desk-consult.jpg"
+            alt="Doctor Consultation Cabin"
+            style={{ width: '132px', height: '92px', borderRadius: '14px', objectFit: 'cover', flexShrink: 0 }}
+          />
+          <div>
+            <div className="opd-muted" style={{ fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              {active ? (active.queue_state === 'called' ? 'Called to Cabin' : 'In Consultation') : 'Next Waiting Token'}
+            </div>
+            <div style={{ fontSize: '1.45rem', fontWeight: '800', marginTop: '2px' }}>
+              {active ? `#${active.token_number} · ${active.patient_name}` : waiting[0] ? `#${waiting[0].token_number} · ${waiting[0].patient_name}` : 'No waiting tokens'}
+            </div>
+            <div className="opd-muted" style={{ marginTop: '4px' }}>
+              {waiting.length} checked-in waiting · {session.state.replaceAll('_', ' ')}
+            </div>
+          </div>
+        </div>
+        <div className="opd-row">
+          {!active && waiting[0] && button('Call Next', 'call', waiting[0], !running)}
+          {active?.queue_state === 'called' && button('Patient In', 'patient_in', active, !running)}
+          {active?.queue_state === 'in_consultation' && button('Patient Out · Visit finished', 'finish', active, !running)}
+        </div>
+      </div>
+
       <div className="opd-grid">
         {[
           ['Current cabin / called patient', data.queue_list.filter(q => ['called','in_consultation'].includes(q.queue_state))],

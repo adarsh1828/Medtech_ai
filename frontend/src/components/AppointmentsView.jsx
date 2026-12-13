@@ -133,13 +133,42 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
         </button>
       </div>
 
-      {/* Live "Where is my train" OPD Tracker Hero Component */}
+      {/* Live "Where is my train" OPD Tracker Hero + Stay Healthy Card */}
       {showTracker && (
-        <LiveOPDTracker
-          user={user}
-          onOpenConsultation={onOpenConsultation}
-          onOpenPrescription={onOpenPrescription}
-        />
+        <div className="appointments-tracker-split">
+          <LiveOPDTracker
+            user={user}
+            onOpenConsultation={onOpenConsultation}
+            onOpenPrescription={onOpenPrescription}
+          />
+          <aside className="stay-healthy-card">
+            <img
+              src="/images/stay-healthy.jpg"
+              alt="Stay Healthy Checkup Reminder"
+              style={{
+                width: '120px',
+                height: '120px',
+                borderRadius: '22px',
+                objectFit: 'cover',
+                boxShadow: '0 10px 24px rgba(37, 99, 235, 0.16)'
+              }}
+            />
+            <h3 style={{ fontSize: '1.12rem', fontWeight: '800', color: 'var(--text-primary)', margin: '4px 0 0' }}>
+              Stay Healthy!
+            </h3>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+              Regular OPD checkups &amp; on-time follow-ups keep you and your family healthier and happier.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenBookModal}
+              className="btn btn-primary btn-sm"
+              style={{ marginTop: '6px', width: '100%', borderRadius: '999px' }}
+            >
+              <Plus size={15} /> {t('appointments.bookNewBtn', 'Book New Appointment')}
+            </button>
+          </aside>
+        </div>
       )}
 
       {/* Filter & Search Bar */}
@@ -411,11 +440,20 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                     <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: '600' }}>
                       उपचार करणारे डॉक्टर (Physician)
                     </div>
-                    <div style={{ fontWeight: '600', fontSize: '0.95rem', color: 'var(--text-primary)', marginTop: '2px' }}>
-                      {appt.doctor_name}
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                      {appt.department_name} (रूम {appt.doctor_room})
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
+                      <img
+                        src="/images/doctor-avatar.jpg"
+                        alt={appt.doctor_name}
+                        style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center', border: '1.5px solid rgba(37, 99, 235, 0.4)', flexShrink: 0 }}
+                      />
+                      <div>
+                        <div style={{ fontWeight: '600', fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+                          {appt.doctor_name}
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '1px' }}>
+                          {appt.department_name} (रूम {appt.doctor_room})
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>

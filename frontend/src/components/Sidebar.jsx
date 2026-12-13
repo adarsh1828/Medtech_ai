@@ -243,31 +243,31 @@ export default function Sidebar({
         {/* Brand Header */}
         <div style={{
           padding: isCollapsed ? '16px 8px' : '20px 18px',
-          borderBottom: '1px solid var(--border-subtle)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.14)',
           display: 'flex',
           flexDirection: 'column',
           gap: '10px',
           position: 'relative'
         }}>
-          {/* Powered by MedTech AI Badge & Controls */}
+          {/* MedTech AI Brand Mark & Controls */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: isCollapsed ? 'center' : 'space-between' }}>
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px',
-              padding: isCollapsed ? '4px' : '3px 8px',
-              borderRadius: '20px',
-              background: 'rgba(6, 182, 212, 0.12)',
-              border: '1px solid rgba(6, 182, 212, 0.3)',
-              fontSize: '0.68rem',
-              fontWeight: '700',
-              color: '#38bdf8',
-              letterSpacing: '0.04em'
+              gap: '8px',
+              padding: isCollapsed ? '5px' : '5px 10px',
+              borderRadius: '12px',
+              background: 'rgba(255, 255, 255, 0.14)',
+              border: '1px solid rgba(255, 255, 255, 0.24)',
+              fontSize: '0.78rem',
+              fontWeight: '800',
+              color: '#ffffff',
+              letterSpacing: '0.02em'
             }}
             title={t('brand.poweredBy', 'POWERED BY MEDTECH AI')}
             >
-              <HeartPulse className="heartbeat-icon" size={14} />
-              {!isCollapsed && <span>{t('brand.poweredBy', 'POWERED BY MEDTECH AI')}</span>}
+              <HeartPulse className="heartbeat-icon" size={16} style={{ color: '#7dd3fc' }} />
+              {!isCollapsed && <span>MedTech AI</span>}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -330,10 +330,10 @@ export default function Sidebar({
           {/* Big Prominent Hospital Name */}
           {!isCollapsed && (
             <div>
-              <h1 style={{ 
+              <h1 className="sidebar-brand-title" style={{ 
                 fontFamily: 'var(--font-display)', 
                 fontWeight: '800', 
-                fontSize: '1.15rem', 
+                fontSize: '1.05rem', 
                 lineHeight: '1.25',
                 letterSpacing: '-0.02em',
                 textTransform: 'uppercase',
@@ -342,13 +342,13 @@ export default function Sidebar({
               }}>
                 {hospitalInfo?.hospital_name || t('brand.defaultHospital', 'CITY MULTI-SPECIALTY HOSPITAL')}
               </h1>
-              <div style={{ 
+              <div className="sidebar-muted" style={{ 
                 fontSize: '0.72rem', 
                 color: 'var(--text-secondary)',
                 marginTop: '3px',
                 lineHeight: '1.3'
               }}>
-                {hospitalInfo?.tagline || t('brand.defaultTagline', 'Tertiary Clinical Care & 24x7 Trauma Center')}
+                {hospitalInfo?.tagline || t('brand.defaultTagline', 'Better Care, Smarter Way')}
               </div>
             </div>
           )}
@@ -357,7 +357,7 @@ export default function Sidebar({
         {/* Navigation */}
         <div style={{ padding: isCollapsed ? '16px 8px' : '20px 12px', flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', overflowY: 'auto' }}>
           {!isCollapsed && (
-            <div style={{ 
+            <div className="sidebar-muted" style={{ 
               fontSize: '0.68rem', 
               fontWeight: '700', 
               textTransform: 'uppercase', 
@@ -375,6 +375,7 @@ export default function Sidebar({
             return (
               <button
                 key={item.id}
+                className={`sidebar-nav-btn ${isActive ? 'active' : ''}`}
                 onClick={() => {
                   setActiveTab(item.id);
                   onCloseMobile?.();
@@ -385,8 +386,8 @@ export default function Sidebar({
                   alignItems: 'center',
                   justifyContent: isCollapsed ? 'center' : 'flex-start',
                   gap: '12px',
-                  padding: isCollapsed ? '12px 0' : '10px 14px',
-                  borderRadius: '8px',
+                  padding: isCollapsed ? '12px 0' : '11px 14px',
+                  borderRadius: '11px',
                   fontSize: '0.875rem',
                   fontWeight: isActive ? '700' : '500',
                   color: isActive ? 'var(--accent-cyan)' : 'var(--text-secondary)',
@@ -397,18 +398,6 @@ export default function Sidebar({
                   textAlign: 'left',
                   width: '100%',
                   transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-                    e.currentTarget.style.color = 'var(--text-primary)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.color = 'var(--text-secondary)';
-                  }
                 }}
               >
                 <Icon size={isCollapsed ? 20 : 18} style={{ color: isActive ? 'var(--accent-cyan)' : 'var(--text-muted)' }} />
@@ -433,10 +422,11 @@ export default function Sidebar({
         {/* User Profile Card in Sidebar Footer */}
         {user && (
           <div 
+            className="sidebar-footer-card"
             style={{
               padding: isCollapsed ? '12px 0' : '12px 16px',
-              borderTop: '1px solid var(--border-subtle)',
-              backgroundColor: 'rgba(255, 255, 255, 0.015)',
+              borderTop: '1px solid rgba(255, 255, 255, 0.12)',
+              backgroundColor: 'rgba(255, 255, 255, 0.03)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: isCollapsed ? 'center' : 'flex-start',
@@ -444,23 +434,38 @@ export default function Sidebar({
             }}
             title={user.fullName || user.email}
           >
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '50%',
-              background: userRole === 'admin' ? 'rgba(244, 63, 94, 0.15)' : userRole === 'doctor' ? 'rgba(6, 182, 212, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-              border: `1px solid ${userRole === 'admin' ? '#fb7185' : userRole === 'doctor' ? '#38bdf8' : '#34d399'}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: userRole === 'admin' ? '#fb7185' : userRole === 'doctor' ? '#38bdf8' : '#34d399',
-              flexShrink: 0
-            }}>
-              {userRole === 'admin' ? <Shield size={18} /> : userRole === 'doctor' ? <Stethoscope size={18} /> : <UserCheck size={18} />}
-            </div>
+            <img
+              src={userRole === 'doctor' ? '/images/doctor-avatar.jpg' : undefined}
+              alt=""
+              style={{
+                display: userRole === 'doctor' ? 'block' : 'none',
+                width: '38px',
+                height: '38px',
+                borderRadius: '50%',
+                objectFit: 'cover',
+                border: '2px solid rgba(255, 255, 255, 0.45)',
+                flexShrink: 0
+              }}
+            />
+            {userRole !== 'doctor' && (
+              <div style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '50%',
+                background: 'rgba(255, 255, 255, 0.16)',
+                border: '1px solid rgba(255, 255, 255, 0.35)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#ffffff',
+                flexShrink: 0
+              }}>
+                {userRole === 'admin' ? <Shield size={18} /> : <UserCheck size={18} />}
+              </div>
+            )}
             {!isCollapsed && (
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{
+                <div className="sidebar-brand-title" style={{
                   fontSize: '0.85rem',
                   fontWeight: '700',
                   color: 'var(--text-primary)',
@@ -478,27 +483,27 @@ export default function Sidebar({
           </div>
         )}
 
-        {/* Hospital Status Footer */}
+        {/* Healthcare Tagline Footer */}
         {!isCollapsed && (
-          <div style={{
+          <div className="sidebar-footer-card" style={{
             padding: '14px 16px',
-            borderTop: '1px solid var(--border-subtle)',
-            backgroundColor: 'var(--bg-card-subtle)'
+            borderTop: '1px solid rgba(255, 255, 255, 0.12)',
+            backgroundColor: 'rgba(255, 255, 255, 0.05)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
               <span style={{
                 width: '8px',
                 height: '8px',
                 borderRadius: '50%',
-                backgroundColor: '#10b981',
-                boxShadow: '0 0 8px #10b981'
+                backgroundColor: '#34d399',
+                boxShadow: '0 0 8px #34d399'
               }} />
-              <span style={{ fontSize: '0.75rem', fontWeight: '600', color: '#34d399' }}>
-                {t('brand.statusReady', 'EMERGENCY READY')}
+              <span style={{ fontSize: '0.76rem', fontWeight: '700', color: '#6ee7b7' }}>
+                {t('brand.statusReady', 'Better Care, Smarter Way')}
               </span>
             </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-              {t('brand.statusSubtext', 'SQLite WAL • Level-1 Trauma Active')}
+            <div className="sidebar-muted" style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+              {t('brand.statusSubtext', '24x7 Clinical Network • Live OPD')}
             </div>
           </div>
         )}

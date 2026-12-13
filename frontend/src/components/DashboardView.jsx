@@ -149,20 +149,27 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
           </p>
         </div>
 
-        <div className="dashboard-hero-actions" style={{ display: 'flex', gap: '12px', zIndex: 2, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <button
-            onClick={() => setActiveTab('ai-triage')}
-            className="btn btn-outline"
-            style={{ borderColor: 'rgba(139, 92, 246, 0.4)', color: '#c084fc', background: 'rgba(139, 92, 246, 0.1)' }}
-          >
-            <Sparkles size={16} /> {t('dashboard.aiTriageBtn', 'AI Triage')}
-          </button>
-          <button
-            onClick={onOpenBookModal}
-            className="btn btn-primary"
-          >
-            <Calendar size={16} /> {t('dashboard.bookAppointmentBtn', 'Book Appointment')}
-          </button>
+        <div className="dashboard-hero-actions" style={{ display: 'flex', alignItems: 'center', gap: '16px', zIndex: 2, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => setActiveTab('ai-triage')}
+              className="btn btn-outline"
+              style={{ borderColor: 'rgba(139, 92, 246, 0.4)', color: '#c084fc', background: 'rgba(139, 92, 246, 0.1)' }}
+            >
+              <Sparkles size={16} /> {t('dashboard.aiTriageBtn', 'AI Triage')}
+            </button>
+            <button
+              onClick={onOpenBookModal}
+              className="btn btn-primary"
+            >
+              <Calendar size={16} /> {t('dashboard.bookAppointmentBtn', 'Book Appointment')}
+            </button>
+          </div>
+          <img
+            src="/images/doctor-desk-consult.jpg"
+            alt="OPD Clinical Consultation Desk"
+            className="dashboard-hero-art hide-on-mobile"
+          />
         </div>
 
         {/* Decorative background glow */}
@@ -204,7 +211,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
             <span style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
               एकूण नोंदणीकृत रुग्ण (Total Patients)
             </span>
-            <div style={{ padding: '8px', borderRadius: '8px', background: 'var(--accent-cyan-bg)', color: 'var(--accent-cyan)' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-cyan-bg)', color: 'var(--accent-cyan)', flexShrink: 0 }}>
               <Users size={18} />
             </div>
           </div>
@@ -235,7 +242,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
             <span style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
               आजच्या ओपीडी भेटी (Today's Visits)
             </span>
-            <div style={{ padding: '8px', borderRadius: '8px', background: 'var(--accent-emerald-bg)', color: 'var(--accent-emerald)' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-emerald-bg)', color: 'var(--accent-emerald)', flexShrink: 0 }}>
               <Calendar size={18} />
             </div>
           </div>
@@ -266,7 +273,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
             <span style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
               ड्युटीवर डॉक्टर्स (On-Duty Doctors)
             </span>
-            <div style={{ padding: '8px', borderRadius: '8px', background: 'var(--accent-amber-bg)', color: 'var(--accent-amber)' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-amber-bg)', color: 'var(--accent-amber)', flexShrink: 0 }}>
               <Stethoscope size={18} />
             </div>
           </div>
@@ -297,7 +304,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
             <span style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
               बेड ऑक्युपन्सी (Bed Occupancy)
             </span>
-            <div style={{ padding: '8px', borderRadius: '8px', background: 'var(--accent-violet-bg)', color: 'var(--accent-violet)' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-violet-bg)', color: 'var(--accent-violet)', flexShrink: 0 }}>
               <BedDouble size={18} />
             </div>
           </div>

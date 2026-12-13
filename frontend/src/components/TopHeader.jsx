@@ -367,6 +367,20 @@ export default function TopHeader({
             flexShrink: 0
           }}>
             {/* Desktop user full name & badge */}
+            {user.role === 'doctor' && (
+              <img
+                src="/images/doctor-avatar.jpg"
+                alt={user.fullName || 'Doctor'}
+                className="hide-on-mobile"
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  border: '2px solid var(--primary)'
+                }}
+              />
+            )}
             <div className="hide-on-mobile" style={{ textAlign: 'right', paddingRight: '4px' }}>
               <div style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-primary)', maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {user.fullName || user.email}
