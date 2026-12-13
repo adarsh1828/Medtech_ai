@@ -77,7 +77,11 @@ export const en = {
     quickPatient: 'Rahul Patil (Patient)',
     quickNurse: 'Sister Sunita (Nurse)',
     quickCleaning: 'Ramesh (Housekeeping)',
-    emergencyNotice: 'Emergency Casualty & Trauma? Press 108 / 112 SOS'
+    emergencyNotice: 'Emergency Casualty & Trauma? Press 108 / 112 SOS',
+    welcomeBack: 'Welcome Back!',
+    loginSubtitle: 'Sign in to continue to your MedTech AI portal',
+    portalAccess: 'Hospital Portal Authentication',
+    instantAccess: 'Quick Profile Credentials'
   },
 
   // Dashboard
@@ -350,5 +354,27 @@ export const en = {
     available: 'Available',
     occupied: 'Occupied',
     maintenance: 'Maintenance'
+  },
+
+  opd: {
+    trackerTitle: 'Live OPD Tracker',
+    running: 'OPD running',
+    paused: 'Doctor temporarily unavailable · OPD paused',
+    closed: 'OPD session closed',
+    notStarted: 'OPD has not started',
+    inCabin: 'Currently in cabin',
+    yourToken: 'Your token',
+    nextWaiting: 'Next waiting token',
+    estWait: 'Estimated wait',
+    enableChime: 'Enable chime & voice',
+    muteChime: 'Mute chime & voice',
+    arrivedBtn: 'I Have Arrived · Check In',
+    rejoinBtn: 'I’m Back · Rejoin Queue',
+    servingOrder: 'Actual serving order',
+    stepBooked: 'Token booked',
+    stepWaiting: 'Checked in / waiting',
+    stepInCabin: 'In cabin',
+    stepDone: 'Visit finished',
+    botTitle: 'OPD Auto-Pilot Bot'
   }
 };

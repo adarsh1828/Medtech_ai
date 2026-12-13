@@ -77,7 +77,11 @@ export const hi = {
     quickPatient: 'राहुल पाटिल (Patient)',
     quickNurse: 'सिस्टर सुनीता (Nurse)',
     quickCleaning: 'बाबूराव (Housekeeping)',
-    emergencyNotice: 'आपातकालीन दुर्घटना या सीने में दर्द? 108 / 112 SOS दबाएं'
+    emergencyNotice: 'आपातकालीन दुर्घटना या सीने में दर्द? 108 / 112 SOS दबाएं',
+    welcomeBack: 'फिर से स्वागत है!',
+    loginSubtitle: 'अपने MedTech AI पोर्टल में जाने के लिए साइन इन करें',
+    portalAccess: 'अस्पताल पोर्टल लॉगिन',
+    instantAccess: 'त्वरित डेमो प्रोफाइल'
   },
 
   // Dashboard
@@ -350,5 +354,27 @@ export const hi = {
     available: 'उपलब्ध',
     occupied: 'भरा हुआ (Occupied)',
     maintenance: 'रखरखाव में'
+  },
+
+  opd: {
+    trackerTitle: 'लाइव ओपीडी ट्रैकर · Live OPD Tracker',
+    running: 'ओपीडी चल रही है',
+    paused: 'डॉक्टर अस्थायी रूप से अनुपलब्ध · ओपीडी रुकी है',
+    closed: 'ओपीडी सत्र बंद हो गया है',
+    notStarted: 'ओपीडी अभी शुरू नहीं हुई है',
+    inCabin: 'केबिन में वर्तमान टोकन',
+    yourToken: 'आपका टोकन नंबर',
+    nextWaiting: 'अगला प्रतीक्षा टोकन',
+    estWait: 'अनुमानित प्रतीक्षा समय',
+    enableChime: 'घंटी व आवाज़ चालू करें',
+    muteChime: 'घंटी व आवाज़ बंद करें',
+    arrivedBtn: 'मैं पहुँच गया हूँ · चेक-इन करें',
+    rejoinBtn: 'मैं वापस आ गया हूँ · कतार में जुड़ें',
+    servingOrder: 'वर्तमान सेवा क्रम',
+    stepBooked: 'टोकन बुक हुआ',
+    stepWaiting: 'उपस्थित / प्रतीक्षारत',
+    stepInCabin: 'केबिन में परामर्श',
+    stepDone: 'परामर्श पूर्ण',
+    botTitle: 'OPD ऑटो-पायलट बॉट'
   }
 };

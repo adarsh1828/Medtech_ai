@@ -82,7 +82,7 @@ const PRESETS = [
 ];
 
 export default function AITriageView({ onBookWithDepartment }) {
-  const { language } = useLanguage();
+  const { currentLangMeta } = useLanguage();
   const [symptomText, setSymptomText] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
@@ -109,7 +109,7 @@ export default function AITriageView({ onBookWithDepartment }) {
       window._medtechRecognition = recognition;
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = language === 'mr' ? 'mr-IN' : language === 'hi' ? 'hi-IN' : 'en-IN';
+      recognition.lang = currentLangMeta?.speechLocale || 'en-IN';
 
       recognition.onstart = () => {
         setIsListening(true);

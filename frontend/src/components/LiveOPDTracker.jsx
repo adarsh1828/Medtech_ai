@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Activity, Clock, Volume2, VolumeX, Stethoscope, UserCheck, Bot, Play, Pause, SkipForward, CheckCircle2, RotateCcw } from 'lucide-react';
 import { api } from '../api';
+import { useLanguage } from '../context/LanguageContext';
 import './opd.css';
 
 export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated, displayToken, displayOnly = false, doctorId: fixedDoctorId, period: fixedPeriod, snapshotData = null }) {
+  const { t, currentLangMeta } = useLanguage();
   const [fetchedData, setFetchedData] = useState(null);
   const [doctors, setDoctors] = useState([]);
   const [doctorId, setDoctorId] = useState('');
@@ -46,7 +48,7 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
           const utterance = new SpeechSynthesisUtterance(
             `Token number ${current.token_number}, please report to ${result.doctor?.room_number || 'doctor cabin'}.`
           );
-          utterance.lang = 'en-IN';
+          utterance.lang = currentLangMeta?.speechLocale || 'en-IN';
           utterance.rate = 0.95;
           window.speechSynthesis.speak(utterance);
         }
@@ -156,20 +158,28 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
       setBotBusy(false);
     }
   };
-  const statusText = !session ? 'Loading OPD' : session.state === 'paused' ? 'Doctor temporarily unavailable · OPD paused' : session.state === 'closed' ? 'OPD session closed' : session.state === 'not_started' ? 'OPD has not started' : 'OPD running';
+  const statusText = !session
+    ? t('common.loading', 'Loading OPD')
+    : session.state === 'paused'
+    ? t('opd.paused', 'Doctor temporarily unavailable · OPD paused')
+    : session.state === 'closed'
+    ? t('opd.closed', 'OPD session closed')
+    : session.state === 'not_started'
+    ? t('opd.notStarted', 'OPD has not started')
+    : t('opd.running', 'OPD running');
   const patientStatus = !own ? 'No appointment in this session' : own.queue_state === 'booked' ? 'Please check in with the OPD assistant on arrival' : own.queue_state === 'skipped' ? 'You were absent when called. Report to the assistant to rejoin.' : own.queue_state === 'called' ? 'Your token has been called. Please report to the cabin.' : own.queue_state === 'cancelled' ? 'Appointment cancelled' : own.queue_state === 'completed' ? 'Visit finished' : own.queue_state === 'in_consultation' ? (running ? 'Your consultation is in progress' : 'Your consultation is interrupted and preserved') : `Ahead of you: ${data.patients_ahead} patients. Follow the serving order below.`;
   return <section className="opd-desk opd-card" aria-label="Live OPD tracker">
     <div className="opd-row">
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
         <Activity size={20} color="var(--primary)" />
-        <h3 style={{ margin: 0 }}>{displayOnly ? data?.doctor?.full_name || 'Doctor' : 'थेट ओपीडी ट्रॅकर · Live OPD Tracker'}</h3>
+        <h3 style={{ margin: 0 }}>{displayOnly ? data?.doctor?.full_name || 'Doctor' : t('opd.trackerTitle', 'Live OPD Tracker')}</h3>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
         <span className="opd-muted">{updated ? `Updated ${updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Connecting…'}</span>
-        {running && <span className="opd-live-pill"><span className="opd-live-dot" /> Live</span>}
+        {running && <span className="opd-live-pill"><span className="opd-live-dot" /> {t('brand.live', 'Live')}</span>}
         <button className="btn btn-outline btn-sm" onClick={toggleSound} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           {sound ? <Volume2 size={14} /> : <VolumeX size={14} />}
-          <span>{sound ? 'Mute chime' : 'Enable chime'}</span>
+          <span>{sound ? t('opd.muteChime', 'Mute chime') : t('opd.enableChime', 'Enable chime')}</span>
         </button>
       </div>
     </div>
@@ -191,7 +201,7 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
           </div>
           <div>
             <div style={{ fontWeight: '800', fontSize: '0.92rem', color: 'var(--text-primary)' }}>
-              OPD Auto-Pilot Bot {running ? '• Active' : session?.state === 'paused' ? '• Paused' : '• Ready'}
+              {t('opd.botTitle', 'OPD Auto-Pilot Bot')} {running ? '• Active' : session?.state === 'paused' ? '• Paused' : '• Ready'}
             </div>
             <div className="opd-muted">
               {current
@@ -280,7 +290,7 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
           style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
           {own.queue_state === 'booked' ? <UserCheck size={15} /> : <RotateCcw size={15} />}
-          <span>{botBusy ? 'Updating...' : own.queue_state === 'booked' ? 'I Have Arrived · मी पोहोचलो' : 'I’m Back · पुन्हा रांगेत या'}</span>
+          <span>{botBusy ? t('common.loading', 'Updating...') : own.queue_state === 'booked' ? t('opd.arrivedBtn', 'I Have Arrived · Check In') : t('opd.rejoinBtn', 'I’m Back · Rejoin Queue')}</span>
         </button>
       </div>
     )}
@@ -304,7 +314,7 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
             <Stethoscope size={20} />
           </div>
           <div>
-            <span className="opd-muted">{!running && current ? 'Preserved patient' : current?.queue_state === 'called' ? 'Called token · report to cabin' : 'Currently in cabin'}</span>
+            <span className="opd-muted">{!running && current ? 'Preserved patient' : current?.queue_state === 'called' ? 'Called token · report to cabin' : t('opd.inCabin', 'Currently in cabin')}</span>
             <strong className="opd-metric">{current ? `#${current.token_number}` : '—'}</strong>
             <p className="opd-muted" style={{ margin: 0 }}>{!current ? 'No patient currently called or in consultation' : current.queue_state === 'called' ? 'Awaiting patient entry' : running ? 'Consultation in progress' : 'Consultation interrupted'}</p>
           </div>
@@ -315,7 +325,7 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
             <UserCheck size={20} />
           </div>
           <div>
-            <span className="opd-muted">{isPatient && !displayOnly ? 'Your token' : 'Next waiting token'}</span>
+            <span className="opd-muted">{isPatient && !displayOnly ? t('opd.yourToken', 'Your token') : t('opd.nextWaiting', 'Next waiting token')}</span>
             <strong className="opd-metric">{isPatient && !displayOnly ? own ? `#${own.token_number}` : '—' : data.next_waiting ? `#${data.next_waiting.token_number}` : '—'}</strong>
             <p className="opd-muted" style={{ margin: 0 }}>{isPatient && !displayOnly ? patientStatus : `${waiting.length} checked-in patients waiting`}</p>
           </div>
@@ -327,7 +337,7 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
               <Clock size={20} />
             </div>
             <div>
-              <span className="opd-muted">Estimated wait</span>
+              <span className="opd-muted">{t('opd.estWait', 'Estimated wait')}</span>
               <strong className="opd-metric">{data.estimated_wait_range ? `~ ${data.estimated_wait_range[0]}–${data.estimated_wait_range[1]} min` : 'Awaiting update'}</strong>
               <p className="opd-muted" style={{ margin: 0 }}>{own?.queue_state === 'waiting' && running ? 'Approximate; consultation times may vary.' : 'An estimate appears once you are checked in and OPD is running.'}</p>
             </div>
@@ -337,11 +347,16 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
 
       {isPatient && !displayOnly && own && !['cancelled','skipped'].includes(own.queue_state) && (
         <div className="opd-stepper">
-          {['Token booked','Checked in / waiting','In cabin','Visit finished'].map((step,index) => {
+          {[
+            t('opd.stepBooked', 'Token booked'),
+            t('opd.stepWaiting', 'Checked in / waiting'),
+            t('opd.stepInCabin', 'In cabin'),
+            t('opd.stepDone', 'Visit finished')
+          ].map((step,index) => {
             const stepNum = index + 1;
             const stateClass = data.journey_step > stepNum ? 'done' : data.journey_step === stepNum ? 'current' : '';
             return (
-              <div className={`opd-step ${stateClass}`} key={step}>
+              <div className={`opd-step ${stateClass}`} key={stepNum}>
                 <div className="opd-step-node">{stepNum}</div>
                 <span style={{ fontSize: '0.78rem', fontWeight: data.journey_step === stepNum ? '700' : '600', color: 'var(--text-primary)' }}>{step}</span>
               </div>
@@ -351,7 +366,7 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
       )}
 
       <div>
-        <strong style={{ fontSize: '0.88rem' }}>Actual serving order</strong>
+        <strong style={{ fontSize: '0.88rem' }}>{t('opd.servingOrder', 'Actual serving order')}</strong>
         <div className="opd-track">
           {waiting.slice(0, 10).map((q,index) => <span key={q.id}>{index + 1}. Token #{q.token_number}</span>)}
           {!waiting.length && <p className="opd-muted">No checked-in patients waiting.</p>}

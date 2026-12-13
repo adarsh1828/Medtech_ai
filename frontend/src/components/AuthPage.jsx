@@ -549,11 +549,13 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                 position: 'absolute',
                 top: 'calc(100% + 6px)',
                 right: 0,
-                width: '150px',
+                width: '195px',
+                maxHeight: '320px',
+                overflowY: 'auto',
                 background: 'var(--bg-card)',
                 border: '1px solid rgba(6, 182, 212, 0.3)',
                 borderRadius: '8px',
-                boxShadow: '0 8px 30px rgba(0, 0, 0, 0.6)',
+                boxShadow: '0 8px 30px rgba(0, 0, 0, 0.35)',
                 padding: '6px',
                 zIndex: 100,
                 display: 'flex',
@@ -570,19 +572,24 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
+                      justifyContent: 'space-between',
                       gap: '8px',
                       padding: '7px 10px',
                       borderRadius: '6px',
-                      background: language === l.code ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
-                      color: language === l.code ? '#38bdf8' : 'var(--text-secondary)',
+                      background: language === l.code ? 'rgba(37, 99, 235, 0.14)' : 'transparent',
+                      color: language === l.code ? 'var(--primary)' : 'var(--text-secondary)',
                       border: 'none',
                       fontSize: '0.8rem',
+                      fontWeight: language === l.code ? '700' : '500',
                       cursor: 'pointer',
                       textAlign: 'left'
                     }}
                   >
-                    <span>{l.flag}</span>
-                    <span>{l.nativeLabel}</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span>{l.flag}</span>
+                      <span>{l.nativeLabel}</span>
+                    </span>
+                    <span style={{ fontSize: '0.68rem', opacity: 0.7 }}>{l.label}</span>
                   </button>
                 ))}
               </div>
