@@ -127,21 +127,22 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
     shift_timings: '09:00 AM - 05:00 PM'
   });
 
-  const loadDepartments = async () => {
-    try {
-      const res = await api.getDepartments();
-      const depts = res.departments || [];
-      setDepartments(depts);
-      if (depts.length > 0 && !docForm.department_id) {
-        setDocForm(prev => ({ ...prev, department_id: depts[0].id }));
-      }
-    } catch (err) {
-      console.error('Failed to load departments in AuthPage:', err);
-    }
-  };
-
   useEffect(() => {
-    loadDepartments();
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.getDepartments();
+        if (!active) return;
+        const depts = res.departments || [];
+        setDepartments(depts);
+        if (depts.length > 0) {
+          setDocForm(prev => (prev.department_id ? prev : { ...prev, department_id: depts[0].id }));
+        }
+      } catch (err) {
+        console.error('Failed to load departments in AuthPage:', err);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   const handleLogin = async (e) => {

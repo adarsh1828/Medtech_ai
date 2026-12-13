@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Search, 
-  X, 
   User, 
   Stethoscope, 
   BedDouble, 
@@ -27,34 +26,32 @@ export default function GlobalSearchModal({ isOpen, onClose, onNavigate }) {
   const inputRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen) {
-      inputRef.current?.focus();
-      loadAllSearchData();
-    }
+    if (!isOpen) return;
+    inputRef.current?.focus();
+    let active = true;
+    (async () => {
+      try {
+        const [patRes, docRes, bedsRes, invRes] = await Promise.all([
+          api.getPatients().catch(() => ({ patients: [] })),
+          api.getDoctors().catch(() => ({ doctors: [] })),
+          api.getBeds().catch(() => ({ beds: [] })),
+          api.getInvoices().catch(() => ({ invoices: [] }))
+        ]);
+        if (!active) return;
+        setData({
+          patients: patRes.patients || [],
+          doctors: docRes.doctors || [],
+          beds: bedsRes.beds || [],
+          invoices: invRes.invoices || []
+        });
+      } catch (e) {
+        console.error('Error prefetching search indices:', e);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, [isOpen]);
-
-  const loadAllSearchData = async () => {
-    setLoading(true);
-    try {
-      const [patRes, docRes, bedsRes, invRes] = await Promise.all([
-        api.getPatients().catch(() => ({ patients: [] })),
-        api.getDoctors().catch(() => ({ doctors: [] })),
-        api.getBeds().catch(() => ({ beds: [] })),
-        api.getInvoices().catch(() => ({ invoices: [] }))
-      ]);
-
-      setData({
-        patients: patRes.patients || [],
-        doctors: docRes.doctors || [],
-        beds: bedsRes.beds || [],
-        invoices: invRes.invoices || []
-      });
-    } catch (e) {
-      console.error('Error prefetching search indices:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Static navigation shortcuts
   const navShortcuts = [
@@ -220,7 +217,11 @@ export default function GlobalSearchModal({ isOpen, onClose, onNavigate }) {
 
         {/* Results List */}
         <div style={{ maxHeight: '380px', overflowY: 'auto', padding: '8px' }}>
-          {results.length === 0 ? (
+          {loading && results.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              Searching hospital records...
+            </div>
+          ) : results.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
               No matches found for "{query}"
             </div>

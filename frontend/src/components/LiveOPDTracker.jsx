@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, Clock, Volume2, VolumeX, Stethoscope, UserCheck, Bot, Play, Pause, SkipForward, CheckCircle2, RotateCcw } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
@@ -24,9 +24,9 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
   const selectedDoctor = fixedDoctorId || doctorId;
   const selectedPeriod = fixedPeriod || period;
   const data = snapshotData || fetchedData;
-  const updated = snapshotData ? new Date(snapshotData.server_time || Date.now()) : fetchedUpdated;
+  const updated = snapshotData?.server_time ? new Date(snapshotData.server_time) : fetchedUpdated;
 
-  const checkChime = (result) => {
+  const checkChime = useCallback((result) => {
     const current = result?.currently_consulting;
     const key = ['called', 'in_consultation'].includes(current?.queue_state) && current?.called_at && result.session?.state === 'running'
       ? `${result.session.id}:${current.id}:${current.called_at}`
@@ -58,11 +58,11 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
     }
     if (key) lastCall.current = key;
     else if (lastCall.current === null) lastCall.current = 'initial';
-  };
+  }, [currentLangMeta]);
 
   useEffect(() => {
     if (snapshotData) checkChime(snapshotData);
-  }, [snapshotData]);
+  }, [snapshotData, checkChime]);
 
   useEffect(() => {
     if (displayOnly || isDoctor || snapshotData) return;
@@ -75,7 +75,6 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
     let disposed = false;
     let timer;
     lastCall.current = null;
-    setFetchedData(null); setError(''); setFetchedUpdated(null);
     const load = async () => {
       try {
         const result = await api.getOPDTracker(selectedDoctor, selectedPeriod, displayToken);
@@ -85,9 +84,12 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
       } catch (e) { if (!disposed) setError(e.message); }
       finally { if (!disposed) timer = setTimeout(load, 6000); }
     };
-    load();
-    return () => { disposed = true; clearTimeout(timer); };
-  }, [selectedDoctor, selectedPeriod, displayToken, snapshotData]);
+    const kick = setTimeout(() => {
+      setFetchedData(null); setError(''); setFetchedUpdated(null);
+      load();
+    }, 0);
+    return () => { disposed = true; clearTimeout(kick); clearTimeout(timer); };
+  }, [selectedDoctor, selectedPeriod, displayToken, snapshotData, checkChime]);
   useEffect(() => () => { audioContext.current?.close(); }, []);
   const toggleSound = async () => {
     try {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Receipt, 
   Plus, 
@@ -51,15 +51,7 @@ export default function BillingView({ user, hospitalInfo }) {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    loadInvoices();
-    if (user?.role === 'admin' || user?.role === 'doctor') {
-      loadPatientsAndDoctors();
-    }
-  }, [user, filterStatus]);
-
-  const loadInvoices = async () => {
-    setLoading(true);
+  const loadInvoices = useCallback(async () => {
     try {
       const q = filterStatus !== 'all' ? `status=${filterStatus}` : '';
       const res = await api.getInvoices(q);
@@ -72,9 +64,9 @@ export default function BillingView({ user, hospitalInfo }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterStatus]);
 
-  const loadPatientsAndDoctors = async () => {
+  const loadPatientsAndDoctors = useCallback(async () => {
     try {
       const [patRes, docRes] = await Promise.all([
         api.getPatients().catch(() => ({ patients: [] })),
@@ -82,22 +74,32 @@ export default function BillingView({ user, hospitalInfo }) {
       ]);
       setPatientsList(patRes.patients || []);
       setDoctorsList(docRes.doctors || []);
-      if (patRes.patients?.length > 0 && !newInvoiceForm.patient_id) {
-        setNewInvoiceForm(prev => ({ ...prev, patient_id: patRes.patients[0].id }));
+      if (patRes.patients?.length > 0) {
+        setNewInvoiceForm(prev => (prev.patient_id ? prev : { ...prev, patient_id: patRes.patients[0].id }));
       }
-      if (docRes.doctors?.length > 0 && !newInvoiceForm.doctor_id) {
-        setNewInvoiceForm(prev => ({ ...prev, doctor_id: docRes.doctors[0].id }));
+      if (docRes.doctors?.length > 0) {
+        setNewInvoiceForm(prev => (prev.doctor_id ? prev : { ...prev, doctor_id: docRes.doctors[0].id }));
       }
     } catch (err) {
       console.error('Error fetching patients/doctors for billing:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      loadInvoices();
+      if (user?.role === 'admin' || user?.role === 'doctor') {
+        loadPatientsAndDoctors();
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [user, loadInvoices, loadPatientsAndDoctors]);
 
   const handleOpenReceipt = async (inv) => {
     try {
       const res = await api.getInvoice(inv.id);
       setActiveReceiptInvoice(res.invoice || inv);
-    } catch (err) {
+    } catch {
       setActiveReceiptInvoice(inv);
     }
   };
@@ -259,7 +261,7 @@ export default function BillingView({ user, hospitalInfo }) {
     return matchSearch;
   });
 
-  const { subtotal: formSubtotal, tax: formTax, grandTotal: formGrandTotal } = calculateFormTotals();
+  const { grandTotal: formGrandTotal } = calculateFormTotals();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>

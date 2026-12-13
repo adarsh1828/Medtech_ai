@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
-  Sparkles, 
   QrCode, 
   CheckCircle2, 
   AlertTriangle, 
@@ -9,27 +8,23 @@ import {
   Camera, 
   RefreshCw, 
   Building2, 
-  Search, 
-  Check, 
   X,
   FileCheck,
   AlertCircle,
   Send,
   Video,
   VideoOff,
-  Zap,
-  Upload
+  Zap
 } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
 import StaffDutyDispatchModal from './StaffDutyDispatchModal';
 
-export default function HousekeepingView({ user, hospitalInfo }) {
+export default function HousekeepingView({ user }) {
   const { t, language } = useLanguage();
   const [tasks, setTasks] = useState([]);
   const [logs, setLogs] = useState([]);
   const [summary, setSummary] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // 'all' | 'clean' | 'due' | 'overdue'
 
   // Dispatch modal state
@@ -137,7 +132,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
               setScannedSuccessBadge(true);
               stopCamera();
             }
-          } catch (e) {}
+          } catch { /* ignore scan tick errors */ }
         }, 350);
       } catch (e) {
         console.warn('BarcodeDetector initialization:', e);
@@ -188,24 +183,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
     setCameraError('');
   };
 
-  // Synchronize camera with modal lifecycle
-  useEffect(() => {
-    if (isScanModalOpen) {
-      setScannedSuccessBadge(false);
-      startCamera();
-    } else {
-      stopCamera();
-    }
-    return () => stopCamera();
-  }, [isScanModalOpen]);
-
-  useEffect(() => {
-    loadData();
-    const interval = setInterval(loadData, 30000); // 30 sec auto-refresh for live status
-    return () => clearInterval(interval);
-  }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [tasksRes, logsRes, sumRes] = await Promise.all([
         api.getCleaningTasks(),
@@ -217,10 +195,30 @@ export default function HousekeepingView({ user, hospitalInfo }) {
       setSummary(sumRes || null);
     } catch (err) {
       console.error('Failed to load housekeeping data:', err);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, []);
+
+  // Synchronize camera with modal lifecycle
+  useEffect(() => {
+    if (!isScanModalOpen) {
+      const t = setTimeout(stopCamera, 0);
+      return () => clearTimeout(t);
+    }
+    const timer = setTimeout(() => {
+      setScannedSuccessBadge(false);
+      startCamera();
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      stopCamera();
+    };
+  }, [isScanModalOpen]);
+
+  useEffect(() => {
+    const t = setTimeout(loadData, 0);
+    const interval = setInterval(loadData, 30000); // 30 sec auto-refresh for live status
+    return () => { clearTimeout(t); clearInterval(interval); };
+  }, [loadData]);
 
   const handleUpdateTaskStatus = async (taskId, newStatus) => {
     try {

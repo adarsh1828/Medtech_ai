@@ -22,25 +22,25 @@ export default function PrescriptionsView({ user, selectedPrescriptionId, hospit
   const [selectedPatientForEMR, setSelectedPatientForEMR] = useState(null);
   const [isEMROpen, setIsEMROpen] = useState(false);
 
-  const loadPrescriptions = async () => {
-    setLoading(true);
-    try {
-      const res = await api.getPrescriptions();
-      setPrescriptions(res.prescriptions || []);
-      if (selectedPrescriptionId) {
-        const target = res.prescriptions?.find(p => p.id === selectedPrescriptionId || p.appointment_id === selectedPrescriptionId);
-        if (target) setActivePrintRx(target);
-      }
-    } catch (err) {
-      console.error('Failed to load prescriptions:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadPrescriptions();
-  }, [user]);
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.getPrescriptions();
+        if (!active) return;
+        setPrescriptions(res.prescriptions || []);
+        if (selectedPrescriptionId) {
+          const target = res.prescriptions?.find(p => p.id === selectedPrescriptionId || p.appointment_id === selectedPrescriptionId);
+          if (target) setActivePrintRx(target);
+        }
+      } catch (err) {
+        console.error('Failed to load prescriptions:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [user, selectedPrescriptionId]);
 
   const handleShareWhatsApp = (rx) => {
     const medList = rx.medicines?.map((m, i) => `${i + 1}. *${m.medicine_name}* (${m.dosage}) - ${m.frequency} for ${m.duration} (${m.instructions || ''})`).join('\n') || 'None';
@@ -106,7 +106,7 @@ ${medList}
         printFrame.contentWindow.focus();
         printFrame.contentWindow.print();
       }, 250);
-    } catch (e) {
+    } catch {
       window.print();
     }
   };

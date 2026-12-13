@@ -22,24 +22,24 @@ export default function PatientEMRModal({ isOpen, onClose, patientId, patientNam
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (isOpen && patientId) {
-      loadPatientEMR();
-    }
+    if (!isOpen || !patientId) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.getPatientProfile(patientId);
+        if (active) {
+          setProfileData(res);
+          setError('');
+        }
+      } catch (err) {
+        console.error('Failed to load patient EMR record:', err);
+        if (active) setError(err.message || 'Could not load electronic medical record.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, [isOpen, patientId]);
-
-  const loadPatientEMR = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await api.getPatientProfile(patientId);
-      setProfileData(res);
-    } catch (err) {
-      console.error('Failed to load patient EMR record:', err);
-      setError(err.message || 'Could not load electronic medical record.');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handlePrint = () => {
     window.print();
@@ -508,7 +508,7 @@ export default function PatientEMRModal({ isOpen, onClose, patientId, patientNam
                     <div style={{ textAlign: 'right' }}>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Recorded At</div>
                       <div style={{ fontSize: '0.75rem', fontWeight: '600' }}>
-                        {new Date(v.created_at || Date.now()).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        {v.created_at ? new Date(v.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent'}
                       </div>
                     </div>
                   </div>

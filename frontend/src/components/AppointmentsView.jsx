@@ -34,7 +34,7 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
   const isPatient = user?.role === 'patient';
   const isDoctor = user?.role === 'doctor';
 
-  const loadAppointments = async (isBackground = false) => {
+  const loadAppointments = async (isBackground = true) => {
     if (!isBackground) setLoading(true);
     try {
       const res = await api.getAppointments();
@@ -42,19 +42,33 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
     } catch (err) {
       console.error('Failed to load appointments:', err);
     } finally {
-      if (!isBackground) setLoading(false);
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadAppointments();
+    let active = true;
+    const fetchInitial = async () => {
+      try {
+        const res = await api.getAppointments();
+        if (active) setAppointments(res.appointments || []);
+      } catch (err) {
+        console.error('Failed to load appointments:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    fetchInitial();
 
     // Auto-refresh appointments every 7 seconds to keep everyone in sync
     const interval = setInterval(() => {
-      loadAppointments(true);
+      fetchInitial();
     }, 7000);
 
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, [user]);
 
   const handleUpdateStatus = async (id, newStatus, customRemark = '') => {

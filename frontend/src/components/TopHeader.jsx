@@ -23,7 +23,6 @@ import { useTheme } from '../context/ThemeContext';
 
 export default function TopHeader({ 
   user, 
-  onQuickLogin, 
   onLogout, 
   onOpenLogin, 
   onOpenBookModal, 

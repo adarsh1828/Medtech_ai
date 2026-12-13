@@ -1,24 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   FlaskConical, 
-  Calendar, 
-  User, 
-  Stethoscope, 
-  CheckCircle2, 
-  Clock, 
-  Activity, 
-  FileText,
   Plus,
   X,
   RefreshCw,
   Search,
-  Filter,
   Sparkles,
-  Share2,
   AlertTriangle,
   ShieldCheck,
-  HeartPulse,
-  ArrowRight
+  HeartPulse
 } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
@@ -52,12 +42,7 @@ export default function LabReportsView({ user }) {
 
   const canCreateReport = user?.role && ['doctor', 'admin', 'nurse'].includes(user.role);
 
-  useEffect(() => {
-    loadReports();
-  }, [user]);
-
-  const loadReports = async () => {
-    setLoading(true);
+  const loadReports = useCallback(async () => {
     try {
       const res = await api.getLabReports();
       setReports(res.reports || []);
@@ -66,7 +51,12 @@ export default function LabReportsView({ user }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(loadReports, 0);
+    return () => clearTimeout(t);
+  }, [user, loadReports]);
 
   const handleOpenAddModal = async () => {
     setFormError('');
@@ -659,6 +649,91 @@ export default function LabReportsView({ user }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* AI Lab Report Explainer Modal */}
+      {isExplainerOpen && explainedData && (
+        <div className="modal-backdrop" onClick={() => setIsExplainerOpen(false)}>
+          <div
+            className="modal-content"
+            style={{ maxWidth: '540px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Sparkles size={20} color="#a855f7" />
+                <h3 style={{ fontSize: '1.15rem', fontWeight: '700', margin: 0 }}>
+                  {language === 'mr' ? 'AI लॅब रिपोर्ट स्पष्टीकरण' : 'AI Lab Report Explainer'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsExplainerOpen(false)}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-card-subtle)', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ fontWeight: '700', fontSize: '1rem', color: 'var(--text-primary)' }}>
+                  {explainedData.report?.test_name}
+                </div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                  Result: <strong>{explainedData.report?.result_value} {explainedData.report?.units || ''}</strong>
+                  {explainedData.report?.reference_range ? ` (Ref: ${explainedData.report.reference_range})` : ''}
+                </div>
+                <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: '700', color: explainedData.statusColor }}>
+                    {explainedData.statusLabel}
+                  </span>
+                </div>
+                <div style={{ width: '100%', height: '6px', borderRadius: '4px', background: 'rgba(148, 163, 184, 0.25)', marginTop: '8px', overflow: 'hidden' }}>
+                  <div style={{ width: `${explainedData.gaugePercent}%`, height: '100%', background: explainedData.statusColor, borderRadius: '4px' }} />
+                </div>
+              </div>
+
+              <div style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', fontSize: '0.84rem', marginBottom: '6px' }}>
+                  <HeartPulse size={15} color="var(--primary)" />
+                  <span>{language === 'mr' ? 'सोपा अर्थ:' : 'What This Means:'}</span>
+                </div>
+                <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                  {explainedData.simpleMeaning}
+                </p>
+              </div>
+
+              {explainedData.dietAdvice?.length > 0 && (
+                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.28)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', fontSize: '0.84rem', color: '#059669', marginBottom: '6px' }}>
+                    <ShieldCheck size={15} />
+                    <span>{language === 'mr' ? 'आहार व जीवनशैली सल्ला:' : 'Diet & Lifestyle Guidance:'}</span>
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    {explainedData.dietAdvice.map((tip, i) => <li key={i}>{tip}</li>)}
+                  </ul>
+                </div>
+              )}
+
+              {explainedData.redFlags?.length > 0 && (
+                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.28)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', fontSize: '0.84rem', color: '#d97706', marginBottom: '6px' }}>
+                    <AlertTriangle size={15} />
+                    <span>{language === 'mr' ? 'लक्ष देण्यासारख्या गोष्टी:' : 'Follow-Up Notes:'}</span>
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    {explainedData.redFlags.map((flag, i) => <li key={i}>{flag}</li>)}
+                  </ul>
+                </div>
+              )}
+
+              <button type="button" onClick={() => setIsExplainerOpen(false)} className="btn btn-primary" style={{ width: '100%' }}>
+                {t('common.close', 'Close')}
+              </button>
+            </div>
           </div>
         </div>
       )}

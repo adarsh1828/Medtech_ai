@@ -1,21 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   BedDouble, 
-  Activity, 
   CheckCircle, 
-  AlertTriangle, 
   Wrench, 
   User, 
-  Clock, 
   Building2, 
   RefreshCw, 
-  Plus,
   HeartPulse,
   Sparkles,
-  ShieldAlert,
-  Send,
-  CheckCircle2,
-  FileText
+  ShieldAlert
 } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
@@ -43,12 +36,7 @@ export default function BedsView({ user }) {
   const [isEMROpen, setIsEMROpen] = useState(false);
 
 
-  useEffect(() => {
-    loadBeds();
-  }, []);
-
-  const loadBeds = async () => {
-    setLoading(true);
+  const loadBeds = useCallback(async () => {
     try {
       const res = await api.getBeds();
       setBeds(res.beds || []);
@@ -58,7 +46,12 @@ export default function BedsView({ user }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(loadBeds, 0);
+    return () => clearTimeout(t);
+  }, [loadBeds]);
 
   const handleUpdateStatus = async (bedId, newStatus, patientId = null) => {
     setUpdatingId(bedId);
@@ -406,7 +399,6 @@ export default function BedsView({ user }) {
           {filteredBeds.map((bed) => {
             const isAvailable = bed.status === 'available';
             const isOccupied = bed.status === 'occupied';
-            const isMaint = bed.status === 'maintenance';
 
             return (
               <div

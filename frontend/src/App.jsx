@@ -97,15 +97,14 @@ function HospitalApp() {
   // Security Hardening: Inactivity Auto-Logout (15 mins total, 14 mins warning)
   const [showIdleWarning, setShowIdleWarning] = useState(false);
   const [idleSecondsRemaining, setIdleSecondsRemaining] = useState(60);
-  const lastActiveTimeRef = React.useRef(Date.now());
+  const lastActiveTimeRef = React.useRef(0);
 
   useEffect(() => {
-    loadHospitalInfo();
-    const stored = getStoredUser();
-    if (!stored && user) {
-      setUser(null);
-    }
-
+    lastActiveTimeRef.current = Date.now();
+    let active = true;
+    api.getHospitalInfo().then(res => {
+      if (active && res?.hospital) setHospitalInfo(res.hospital);
+    }).catch(err => console.error('Failed to load hospital info:', err));
 
     // Global shortcut Ctrl+K for search
     const handleKeyDown = (e) => {
@@ -115,47 +114,34 @@ function HospitalApp() {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      active = false;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   // Guard activeTab based on user role to prevent accessing unauthorized views
   useEffect(() => {
     if (!user) return;
+    let nextTab = null;
     if (user.role === 'staff') {
-      if (!['opd-assistant', 'appointments', 'live-queue'].includes(activeTab)) setActiveTab('opd-assistant');
+      if (!['opd-assistant', 'appointments', 'live-queue'].includes(activeTab)) nextTab = 'opd-assistant';
     } else if (user.role === 'nurse') {
       const allowed = ['nurse-station', 'beds', 'prescriptions', 'lab-reports', 'opd-assistant'];
-      if (!allowed.includes(activeTab)) {
-        setActiveTab('nurse-station');
-      }
+      if (!allowed.includes(activeTab)) nextTab = 'nurse-station';
     } else if (user.role === 'cleaning') {
-      const allowed = ['housekeeping'];
-      if (!allowed.includes(activeTab)) {
-        setActiveTab('housekeeping');
-      }
+      if (activeTab !== 'housekeeping') nextTab = 'housekeeping';
     } else if (user.role === 'patient') {
       const allowed = ['appointments', 'prescriptions', 'lab-reports', 'billing', 'ai-triage'];
-      if (!allowed.includes(activeTab)) {
-        setActiveTab('appointments');
-      }
+      if (!allowed.includes(activeTab)) nextTab = 'appointments';
     } else if (user.role === 'doctor') {
       const allowed = ['appointments', 'prescriptions', 'beds', 'lab-reports', 'ai-triage', 'nurse-station'];
-      if (!allowed.includes(activeTab)) {
-        setActiveTab('appointments');
-      }
+      if (!allowed.includes(activeTab)) nextTab = 'appointments';
     }
+    if (!nextTab) return;
+    const t = setTimeout(() => setActiveTab(nextTab), 0);
+    return () => clearTimeout(t);
   }, [user, activeTab]);
-
-  const loadHospitalInfo = async () => {
-    try {
-      const res = await api.getHospitalInfo();
-      if (res?.hospital) {
-        setHospitalInfo(res.hospital);
-      }
-    } catch (err) {
-      console.error('Failed to load hospital info:', err);
-    }
-  };
 
   const handleLoginSuccess = (loggedUser, hospital) => {
     setUser(loggedUser);

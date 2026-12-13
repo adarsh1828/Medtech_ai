@@ -21,76 +21,60 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
   const { t } = useLanguage();
   const [overview, setOverview] = useState(null);
   const [todayAppointments, setTodayAppointments] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  // Live Hospital Telemetry Events Feed
-  const [recentEvents] = useState([
-    { id: 1, time: '2m ago', text: 'Dr. Ramesh Surye generated NMC-stamped Digital Rx with QR for Token #103', badge: 'Digital Rx', color: '#06b6d4' },
-    { id: 2, time: '7m ago', text: 'Bed #ICU-03 reserved for Post-Op Critical Observation (Cardiology)', badge: 'ICU Telemetry', color: '#f59e0b' },
-    { id: 3, time: '14m ago', text: 'Token #104 checked into OPD Room 408 with Dr. Arjun Mehta', badge: 'Live OPD', color: '#10b981' },
-    { id: 4, time: '22m ago', text: '24x7 Emergency Ambulance Dispatch Center: All 4 ALS Units on Standby', badge: 'SOS 108', color: '#f43f5e' }
-  ]);
 
   useEffect(() => {
-    loadDashboardData();
+    let active = true;
+    (async () => {
+      try {
+        let ov = null;
+        if (user?.role === 'admin') {
+          ov = await api.getAdminOverview().catch(() => null);
+        }
+        const adminData = ov?.overview || ov || {};
+        const bedsRes = await api.getBeds().catch(() => ({ beds: [], stats: {} }));
+        const docsRes = await api.getDoctors().catch(() => ({ doctors: [] }));
+        const apptsRes = await api.getAppointments().catch(() => ({ appointments: [] }));
+        if (!active) return;
+
+        const totalBeds = adminData.totalBeds ?? bedsRes.stats?.total ?? 18;
+        const occupiedBeds = adminData.occupiedBeds ?? bedsRes.stats?.occupied ?? 8;
+        const availableBeds = adminData.availableBeds ?? bedsRes.stats?.available ?? 9;
+        const occupancyRate = adminData.occupancyRate ?? (totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 44);
+
+        const docsOnDuty = adminData.doctorsOnDuty ?? docsRes.doctors?.filter(d => d.is_on_duty).length ?? 3;
+        const totalDocs = adminData.totalDoctors ?? docsRes.doctors?.length ?? 4;
+        const totalRegisteredPatients = adminData.totalRegisteredPatients ?? 14;
+        const appointmentsToday = adminData.patientsToday ?? apptsRes.appointments?.length ?? 3;
+        const pendingDoctorsCount = adminData.pendingDoctorsCount ?? 0;
+
+        setOverview({
+          totalPatients: totalRegisteredPatients,
+          appointmentsToday,
+          doctorsOnDuty: docsOnDuty,
+          totalDoctors: totalDocs,
+          pendingDoctorsCount,
+          totalBeds,
+          occupiedBeds,
+          availableBeds,
+          occupancyRate,
+          departments: adminData.departmentStats || [
+            { name: 'Cardiology', doctors_count: 1, appointments_today: 2, beds_count: 5, beds_occupied: 2 },
+            { name: 'Neurology', doctors_count: 1, appointments_today: 1, beds_count: 4, beds_occupied: 2 },
+            { name: 'Orthopedics', doctors_count: 1, appointments_today: 0, beds_count: 3, beds_occupied: 1 },
+            { name: 'General Medicine', doctors_count: 1, appointments_today: 0, beds_count: 4, beds_occupied: 2 },
+            { name: 'Pediatrics', doctors_count: 0, appointments_today: 0, beds_count: 2, beds_occupied: 1 }
+          ]
+        });
+
+        if (apptsRes.appointments) {
+          setTodayAppointments(apptsRes.appointments.slice(0, 5));
+        }
+      } catch (err) {
+        console.error('Error fetching dashboard summary:', err);
+      }
+    })();
+    return () => { active = false; };
   }, [user]);
-
-  const loadDashboardData = async () => {
-    setLoading(true);
-    try {
-      // If admin, fetch full admin overview
-      let ov = null;
-      if (user?.role === 'admin') {
-        ov = await api.getAdminOverview().catch(() => null);
-      }
-      
-      const adminData = ov?.overview || ov || {};
-      
-      // Also fetch beds, doctors, appointments to compute live stats
-      const bedsRes = await api.getBeds().catch(() => ({ beds: [], stats: {} }));
-      const docsRes = await api.getDoctors().catch(() => ({ doctors: [] }));
-      const apptsRes = await api.getAppointments().catch(() => ({ appointments: [] }));
-
-      const totalBeds = adminData.totalBeds ?? bedsRes.stats?.total ?? 18;
-      const occupiedBeds = adminData.occupiedBeds ?? bedsRes.stats?.occupied ?? 8;
-      const availableBeds = adminData.availableBeds ?? bedsRes.stats?.available ?? 9;
-      const occupancyRate = adminData.occupancyRate ?? (totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 44);
-
-      const docsOnDuty = adminData.doctorsOnDuty ?? docsRes.doctors?.filter(d => d.is_on_duty).length ?? 3;
-      const totalDocs = adminData.totalDoctors ?? docsRes.doctors?.length ?? 4;
-      const totalRegisteredPatients = adminData.totalRegisteredPatients ?? 14;
-      const appointmentsToday = adminData.patientsToday ?? apptsRes.appointments?.length ?? 3;
-      const pendingDoctorsCount = adminData.pendingDoctorsCount ?? 0;
-
-      setOverview({
-        totalPatients: totalRegisteredPatients,
-        appointmentsToday: appointmentsToday,
-        doctorsOnDuty: docsOnDuty,
-        totalDoctors: totalDocs,
-        pendingDoctorsCount: pendingDoctorsCount,
-        totalBeds,
-        occupiedBeds,
-        availableBeds,
-        occupancyRate,
-        departments: adminData.departmentStats || [
-          { name: 'Cardiology', doctors_count: 1, appointments_today: 2, beds_count: 5, beds_occupied: 2 },
-          { name: 'Neurology', doctors_count: 1, appointments_today: 1, beds_count: 4, beds_occupied: 2 },
-          { name: 'Orthopedics', doctors_count: 1, appointments_today: 0, beds_count: 3, beds_occupied: 1 },
-          { name: 'General Medicine', doctors_count: 1, appointments_today: 0, beds_count: 4, beds_occupied: 2 },
-          { name: 'Pediatrics', doctors_count: 0, appointments_today: 0, beds_count: 2, beds_occupied: 1 }
-        ]
-      });
-
-      // Show first 5 appointments for today
-      if (apptsRes.appointments) {
-        setTodayAppointments(apptsRes.appointments.slice(0, 5));
-      }
-    } catch (err) {
-      console.error('Error fetching dashboard summary:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px', animation: 'fadeIn 0.2s ease-out' }}>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   X, 
   Stethoscope, 
@@ -27,8 +27,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
   const [advice, setAdvice] = useState('');
   const [followUpDate, setFollowUpDate] = useState('');
 
-  const [drugAlerts, setDrugAlerts] = useState({ hasConflicts: false, interactions: [], safetySummary: '' });
-  const [allergyAlerts, setAllergyAlerts] = useState([]);
+  const [drugAlertsState, setDrugAlertsState] = useState({ hasConflicts: false, interactions: [], safetySummary: '' });
 
   // Voice Dictation (AI Speech-to-Rx) state
   const [isListening, setIsListening] = useState(false);
@@ -48,7 +47,8 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
 
   // Sync state when appointment changes or modal opens
   useEffect(() => {
-    if (appointment && isOpen) {
+    if (!appointment || !isOpen) return;
+    const t = setTimeout(() => {
       setVitals({
         vitals_bp: appointment.vitals_bp || '120/80',
         vitals_pulse: appointment.vitals_pulse || '72 bpm',
@@ -60,15 +60,15 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
       setAdvice('');
       setFollowUpDate('');
       setSpeechTranscript('');
-    }
+    }, 0);
+    return () => clearTimeout(t);
   }, [appointment, isOpen]);
 
-  // Smart Patient Allergy Radar Check
-  useEffect(() => {
+  // Smart Patient Allergy Radar Check (derived cleanly during render)
+  const allergyAlerts = useMemo(() => {
     const rawAllergies = (appointment?.patient_allergies || '').toLowerCase();
     if (!rawAllergies || rawAllergies.includes('none') || rawAllergies.includes('no reported')) {
-      setAllergyAlerts([]);
-      return;
+      return [];
     }
 
     const matches = [];
@@ -97,7 +97,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
       });
     });
 
-    setAllergyAlerts(matches);
+    return matches;
   }, [medicines, appointment]);
 
   // Real-time Speech-to-Rx Parser
@@ -234,22 +234,28 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
     }
   };
 
+  const validMedsForInteraction = useMemo(
+    () => medicines.map(m => m.medicine_name.trim()).filter(Boolean),
+    [medicines]
+  );
+
   useEffect(() => {
-    const validMeds = medicines.map(m => m.medicine_name.trim()).filter(Boolean);
-    if (validMeds.length >= 2) {
-      const timer = setTimeout(async () => {
-        try {
-          const res = await api.checkDrugInteractions(validMeds);
-          setDrugAlerts(res);
-        } catch (e) {
-          console.warn('Drug interaction check error:', e);
-        }
-      }, 350);
-      return () => clearTimeout(timer);
-    } else {
-      setDrugAlerts({ hasConflicts: false, interactions: [], safetySummary: '' });
-    }
-  }, [medicines]);
+    if (validMedsForInteraction.length < 2) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.checkDrugInteractions(validMedsForInteraction);
+        if (active) setDrugAlertsState(res);
+      } catch (e) {
+        console.warn('Drug interaction check error:', e);
+      }
+    }, 350);
+    return () => { active = false; clearTimeout(timer); };
+  }, [validMedsForInteraction]);
+
+  const drugAlerts = validMedsForInteraction.length >= 2
+    ? drugAlertsState
+    : { hasConflicts: false, interactions: [], safetySummary: '' };
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');

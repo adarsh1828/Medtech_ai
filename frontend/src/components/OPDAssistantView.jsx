@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import './opd.css';
 
@@ -29,26 +29,34 @@ export default function OPDAssistantView({ user }) {
     return () => { disposed = true; };
   }, [period, isAdmin, user.id]);
 
-  const load = async (id = doctorId, selectedPeriod = period, version = generation.current) => {
+  const load = useCallback(async (id = doctorId, selectedPeriod = period, version = generation.current) => {
     if (!id) return;
     try {
       const result = await api.getOPDSession(id, selectedPeriod);
       if (generation.current !== version) return;
-      setData(previous => previous?.session.id === result.session.id && previous.session.version > result.session.version ? previous : result); setUpdated(new Date()); setError('');
+      setData(previous => {
+        if (previous?.session.id !== result.session.id) {
+          setPrimary(String(result.session.primary_user_id || ''));
+          setBackup(String(result.session.backup_user_id || ''));
+        }
+        return previous?.session.id === result.session.id && previous.session.version > result.session.version ? previous : result;
+      });
+      setUpdated(new Date());
+      setError('');
     } catch (e) { if (generation.current === version) setError(e.message); }
-  };
-  useEffect(() => {
-    generation.current++;
-    const version = generation.current;
-    setData(null); setUpdated(null); setError('');
-    load(doctorId, period, version);
-    const interval = setInterval(() => load(doctorId, period, version), 6000);
-    return () => { clearInterval(interval); generation.current++; };
   }, [doctorId, period]);
+
   useEffect(() => {
-    setPrimary(String(data?.session.primary_user_id || ''));
-    setBackup(String(data?.session.backup_user_id || ''));
-  }, [data?.session.primary_user_id, data?.session.backup_user_id, data?.session.id]);
+    const genRef = generation;
+    genRef.current++;
+    const version = genRef.current;
+    const kick = setTimeout(() => {
+      setData(null); setUpdated(null); setError('');
+      load(doctorId, period, version);
+    }, 0);
+    const interval = setInterval(() => load(doctorId, period, version), 6000);
+    return () => { clearTimeout(kick); clearInterval(interval); genRef.current++; };
+  }, [doctorId, period, load]);
 
   const act = async (action, entry) => {
     if (busy || !data) return;

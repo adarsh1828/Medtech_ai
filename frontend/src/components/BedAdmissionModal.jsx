@@ -2,15 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, 
   BedDouble, 
-  User, 
   HeartPulse, 
-  Activity, 
   CheckCircle2, 
   AlertTriangle, 
-  Search, 
-  Building2, 
-  ShieldAlert,
-  Clock
+  Search
 } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
@@ -32,46 +27,40 @@ export default function BedAdmissionModal({ isOpen, onClose, preselectedBed, onA
     spo2: '98'
   });
 
-  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (isOpen) {
-      setError('');
-      loadData();
-      if (preselectedBed?.id) {
-        setSelectedBedId(preselectedBed.id);
+    if (!isOpen) return;
+    let active = true;
+    (async () => {
+      try {
+        const [patRes, bedsRes] = await Promise.all([
+          api.getPatients().catch(() => ({ patients: [] })),
+          api.getBeds().catch(() => ({ beds: [] }))
+        ]);
+        if (!active) return;
+        const pList = patRes.patients || [];
+        const bList = (bedsRes.beds || []).filter(b => b.status === 'available' || b.id === preselectedBed?.id);
+
+        setPatients(pList);
+        setBeds(bList);
+        setError('');
+
+        if (pList.length > 0) {
+          setSelectedPatientId(prev => prev || pList[0].id);
+        }
+        if (preselectedBed?.id) {
+          setSelectedBedId(preselectedBed.id);
+        } else if (bList.length > 0) {
+          setSelectedBedId(prev => prev || bList[0].id);
+        }
+      } catch (err) {
+        console.error('Failed to load admission prerequisites:', err);
       }
-    }
+    })();
+    return () => { active = false; };
   }, [isOpen, preselectedBed]);
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [patRes, bedsRes] = await Promise.all([
-        api.getPatients().catch(() => ({ patients: [] })),
-        api.getBeds().catch(() => ({ beds: [] }))
-      ]);
-
-      const pList = patRes.patients || [];
-      const bList = (bedsRes.beds || []).filter(b => b.status === 'available' || b.id === preselectedBed?.id);
-
-      setPatients(pList);
-      setBeds(bList);
-
-      if (pList.length > 0 && !selectedPatientId) {
-        setSelectedPatientId(pList[0].id);
-      }
-      if (bList.length > 0 && !selectedBedId && !preselectedBed?.id) {
-        setSelectedBedId(bList[0].id);
-      }
-    } catch (err) {
-      console.error('Failed to load admission prerequisites:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const selectedPatient = patients.find(p => String(p.id) === String(selectedPatientId));
   const selectedBed = beds.find(b => String(b.id) === String(selectedBedId)) || preselectedBed;

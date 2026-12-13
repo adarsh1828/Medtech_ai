@@ -10,8 +10,7 @@ import {
   UserCheck, 
   Send, 
   ShieldCheck, 
-  RefreshCw,
-  Search
+  RefreshCw
 } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
@@ -70,15 +69,6 @@ export default function StaffDutyDispatchModal({ isOpen, onClose, initialTab = '
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
-  const [searchQuery, setSearchQuery] = useState('');
-
-  useEffect(() => {
-    if (isOpen) {
-      setActiveTab(initialTab);
-      setMessage({ type: '', text: '' });
-      loadStaffData();
-    }
-  }, [isOpen, initialTab]);
 
   const loadStaffData = async () => {
     setLoading(true);
@@ -94,8 +84,8 @@ export default function StaffDutyDispatchModal({ isOpen, onClose, initialTab = '
       setNurses(nList);
       setCleaners(cList);
 
-      if (nList.length > 0 && !selectedNurseId) {
-        setSelectedNurseId(nList[0].id);
+      if (nList.length > 0) {
+        setSelectedNurseId(prev => prev || nList[0].id);
         setNurseForm({
           assigned_ward: nList[0].assigned_ward || 'ICU Ward',
           shift_timings: nList[0].shift_timings || 'Day Shift (08:00 AM - 04:00 PM)',
@@ -103,8 +93,8 @@ export default function StaffDutyDispatchModal({ isOpen, onClose, initialTab = '
         });
       }
 
-      if (cList.length > 0 && !selectedCleanerId) {
-        setSelectedCleanerId(cList[0].id);
+      if (cList.length > 0) {
+        setSelectedCleanerId(prev => prev || cList[0].id);
         setCleanerForm({
           assigned_area: cList[0].assigned_area || 'ICU Ward & Isolation Rooms',
           shift_timings: cList[0].shift_timings || 'Day Shift (08:00 AM - 04:00 PM)',
@@ -122,6 +112,16 @@ export default function StaffDutyDispatchModal({ isOpen, onClose, initialTab = '
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = setTimeout(() => {
+      setActiveTab(initialTab);
+      setMessage({ type: '', text: '' });
+      loadStaffData();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [isOpen, initialTab]);
 
   const handleSelectNurse = (n) => {
     setSelectedNurseId(n.id);

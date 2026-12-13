@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, Calendar, Sparkles } from 'lucide-react';
 import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
@@ -29,31 +29,49 @@ export default function BookAppointmentModal({
   const [appointmentDate, setAppointmentDate] = useState(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
   const [timeSlot, setTimeSlot] = useState('09:30 AM');
   const [reason, setReason] = useState('');
-  const [aiSuggestion, setAiSuggestion] = useState(null);
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (isOpen) {
-      loadFormData();
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    let active = true;
+    (async () => {
+      try {
+        const [deptRes, docsRes] = await Promise.all([
+          api.getDepartments(),
+          api.getDoctors()
+        ]);
+        if (!active) return;
+        const deptList = deptRes.departments || [];
+        setDepartments(deptList);
+        setDoctors(docsRes.doctors || []);
 
-  useEffect(() => {
-    if (preselectedDeptId) setDepartmentId(preselectedDeptId);
-    if (preselectedDocId) setDoctorId(preselectedDocId);
-    if (preselectedReason) setReason(preselectedReason);
-  }, [preselectedDeptId, preselectedDocId, preselectedReason]);
+        if (preselectedDeptId) setDepartmentId(preselectedDeptId);
+        else if (deptList.length > 0) setDepartmentId(prev => prev || deptList[0].id);
 
-  // Real-Time AI Department Recommendation Trigger Shield
-  useEffect(() => {
-    if (!reason || reason.length < 4) {
-      setAiSuggestion(null);
-      return;
-    }
+        if (preselectedDocId) setDoctorId(preselectedDocId);
+        if (preselectedReason) setReason(preselectedReason);
 
+        if (user?.role === 'admin' || user?.role === 'staff') {
+          const patsRes = await api.getPatients().catch(() => ({ patients: [] }));
+          if (!active) return;
+          const pats = patsRes.patients || [];
+          setPatients(pats);
+          if (pats.length > 0) setPatientId(prev => prev || pats[0].id);
+        }
+      } catch (err) {
+        console.error('Failed to load booking form data:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [isOpen, preselectedDeptId, preselectedDocId, preselectedReason, user?.role]);
+
+  const aiSuggestion = useMemo(() => {
+    if (!reason || reason.length < 4) return null;
     const lower = reason.toLowerCase();
     let suggestedCode = null;
     let explanation = '';
@@ -78,63 +96,23 @@ export default function BookAppointmentModal({
       explanation = language === 'mr' ? 'पोट व पचनसंस्था विकार (Gastroenterology)' : 'Gastroenterology';
     }
 
-    if (suggestedCode) {
-      const match = departments.find(d => d.code === suggestedCode);
-      if (match && String(match.id) !== String(departmentId)) {
-        setAiSuggestion({ deptId: match.id, deptName: match.name, explanation });
-      } else {
-        setAiSuggestion(null);
-      }
-    } else {
-      setAiSuggestion(null);
+    if (!suggestedCode) return null;
+    const match = departments.find(d => d.code === suggestedCode);
+    if (match && String(match.id) !== String(departmentId)) {
+      return { deptId: match.id, deptName: match.name, explanation };
     }
-  }, [reason, departmentId, departments]);
-
-  const loadFormData = async () => {
-    setLoading(true);
-    try {
-      const [deptRes, docsRes] = await Promise.all([
-        api.getDepartments(),
-        api.getDoctors()
-      ]);
-      setDepartments(deptRes.departments || []);
-      setDoctors(docsRes.doctors || []);
-
-      if (deptRes.departments?.length > 0 && !departmentId) {
-        setDepartmentId(deptRes.departments[0].id);
-      }
-
-      // If admin or doctor, load patients list
-      if (user?.role === 'admin' || user?.role === 'staff') {
-        const patsRes = await api.getPatients().catch(() => ({ patients: [] }));
-        setPatients(patsRes.patients || []);
-        if (patsRes.patients?.length > 0) {
-          setPatientId(patsRes.patients[0].id);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load booking form data:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    return null;
+  }, [reason, departmentId, departments, language]);
 
   // Filter doctors based on selected department
   const filteredDoctors = doctors.filter(doc => !departmentId || doc.department_id === Number(departmentId));
-
-  // Auto-select first matching doctor if doctorId is empty or not in filtered list
-  useEffect(() => {
-    if (filteredDoctors.length > 0) {
-      const isCurrentDocValid = filteredDoctors.some(d => String(d.id) === String(doctorId));
-      if (!isCurrentDocValid) {
-        setDoctorId(filteredDoctors[0].id);
-      }
-    }
-  }, [departmentId, doctors]);
+  const effectiveDoctorId = filteredDoctors.some(d => String(d.id) === String(doctorId))
+    ? doctorId
+    : (filteredDoctors[0]?.id || '');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!doctorId) {
+    if (!effectiveDoctorId) {
       setError('Please select a consulting doctor.');
       return;
     }
@@ -149,7 +127,7 @@ export default function BookAppointmentModal({
     try {
       const payload = {
         department_id: Number(departmentId),
-        doctor_id: Number(doctorId),
+        doctor_id: Number(effectiveDoctorId),
         appointment_date: appointmentDate,
         time_slot: timeSlot,
         reason_for_visit: reason.trim()
@@ -271,7 +249,7 @@ export default function BookAppointmentModal({
               <label className="form-label">{t('booking.selectDoctor', 'Attending Physician')}</label>
               <select
                 className="form-select"
-                value={doctorId}
+                value={effectiveDoctorId}
                 onChange={(e) => setDoctorId(e.target.value)}
                 required
               >
@@ -366,7 +344,6 @@ export default function BookAppointmentModal({
                   onClick={() => {
                     setDepartmentId(aiSuggestion.deptId);
                     setDoctorId('');
-                    setAiSuggestion(null);
                   }}
                   className="btn btn-outline btn-xs"
                   style={{ borderColor: '#fbbf24', color: '#fbbf24', padding: '3px 8px', fontSize: '0.75rem', whiteSpace: 'nowrap' }}

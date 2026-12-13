@@ -23,26 +23,25 @@ export default function OnboardDoctorModal({ isOpen, onClose, onSuccess }) {
   });
 
   useEffect(() => {
-    if (isOpen) {
-      loadDepartments();
-    }
-  }, [isOpen]);
-
-  const loadDepartments = async () => {
-    setLoading(true);
-    try {
-      const res = await api.getDepartments();
-      const depts = res.departments || [];
-      setDepartments(depts);
-      if (depts.length > 0 && !form.department_id) {
-        setForm(prev => ({ ...prev, department_id: depts[0].id }));
+    if (!isOpen) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.getDepartments();
+        if (!active) return;
+        const depts = res.departments || [];
+        setDepartments(depts);
+        if (depts.length > 0) {
+          setForm(prev => (prev.department_id ? prev : { ...prev, department_id: depts[0].id }));
+        }
+      } catch (err) {
+        console.error('Failed to load departments:', err);
+      } finally {
+        if (active) setLoading(false);
       }
-    } catch (err) {
-      console.error('Failed to load departments:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    })();
+    return () => { active = false; };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

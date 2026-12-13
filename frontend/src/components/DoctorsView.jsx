@@ -1,14 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Stethoscope, 
   Calendar, 
   Clock, 
-  Building2, 
-  DollarSign, 
-  Award, 
-  ToggleLeft, 
-  ToggleRight, 
-  Search, 
   CheckCircle2, 
   UserPlus,
   ShieldAlert,
@@ -45,12 +39,7 @@ export default function DoctorsView({ user, onBookWithDoctor, onOpenOnboardDocto
 
   const isAdmin = user?.role === 'admin';
 
-  useEffect(() => {
-    loadData();
-  }, [user]);
-
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = useCallback(async () => {
     try {
       const promises = [
         api.getDoctors(),
@@ -72,7 +61,12 @@ export default function DoctorsView({ user, onBookWithDoctor, onOpenOnboardDocto
     } finally {
       setLoading(false);
     }
-  };
+  }, [isAdmin]);
+
+  useEffect(() => {
+    const t = setTimeout(loadData, 0);
+    return () => clearTimeout(t);
+  }, [user, loadData]);
 
   const handleApproveStaff = async (staffType, id) => {
     setApprovingId(`${staffType}-${id}`);
@@ -102,9 +96,6 @@ export default function DoctorsView({ user, onBookWithDoctor, onOpenOnboardDocto
       setTimeout(() => setFeedback(null), 5000);
     }
   };
-
-  const handleApproveDoctor = (docId) => handleApproveStaff('doctor', docId);
-  const handleRejectDoctor = (docId) => handleRejectStaff('doctor', docId);
 
   const handleToggleDuty = async (docId, currentDuty) => {
     setTogglingId(docId);

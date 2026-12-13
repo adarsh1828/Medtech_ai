@@ -17,7 +17,7 @@ export const getStoredUser = () => {
       return null;
     }
     return user;
-  } catch (e) {
+  } catch {
     try {
       localStorage.removeItem('medtech_user');
       localStorage.removeItem('medtech_token');

@@ -1,19 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   HeartPulse, 
   Clock, 
   CheckCircle2, 
-  AlertTriangle, 
   Activity, 
-  UserCheck, 
   Plus, 
-  Search, 
   ShieldCheck, 
   FileText, 
-  ArrowRight, 
-  RefreshCw,
   X,
-  Stethoscope,
   Building2,
   Users
 } from 'lucide-react';
@@ -22,8 +16,8 @@ import { useLanguage } from '../context/LanguageContext';
 import StaffDutyDispatchModal from './StaffDutyDispatchModal';
 import PatientEMRModal from './PatientEMRModal';
 
-export default function NurseStationView({ user, hospitalInfo }) {
-  const { t } = useLanguage();
+export default function NurseStationView({ user }) {
+  useLanguage();
   const [activeSubTab, setActiveSubTab] = useState('medications'); // 'medications' | 'vitals' | 'handover' | 'duty-roster'
   const [medications, setMedications] = useState([]);
   const [vitalsList, setVitalsList] = useState([]);
@@ -32,7 +26,6 @@ export default function NurseStationView({ user, hospitalInfo }) {
   const [allNurses, setAllNurses] = useState([]);
   const [patientsList, setPatientsList] = useState([]);
   const [bedsList, setBedsList] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   // Dispatch and EMR Modals
   const [isDispatchOpen, setIsDispatchOpen] = useState(false);
@@ -75,13 +68,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
     critical_patients_notes: 'Bed 101 - Antibiotic IV complete. ICU Bed 1 - Enoxaparin scheduled 03:00 PM. No code red incidents.'
   });
 
-  useEffect(() => {
-    loadData();
-    const interval = setInterval(loadData, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [medsRes, vitalsRes, handoversRes, stationRes, nursesRes, patRes, bedsRes] = await Promise.all([
         api.getMedicationSchedules(),
@@ -101,10 +88,14 @@ export default function NurseStationView({ user, hospitalInfo }) {
       setBedsList(bedsRes.beds || []);
     } catch (err) {
       console.error('Failed to load nurse station data:', err);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    const t = setTimeout(loadData, 0);
+    const interval = setInterval(loadData, 30000);
+    return () => { clearTimeout(t); clearInterval(interval); };
+  }, [loadData]);
 
   const handleOpenDoseModal = (med) => {
     setSelectedMed(med);

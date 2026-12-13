@@ -19,7 +19,7 @@ export default class ErrorBoundary extends React.Component {
     try {
       localStorage.clear();
       sessionStorage.clear();
-    } catch (e) {}
+    } catch { /* ignore storage errors */ }
     window.location.reload();
   };
 
