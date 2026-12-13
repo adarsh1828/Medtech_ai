@@ -11,7 +11,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { api } from '../api';
 
 export default function EmergencySOSModal({ isOpen, onClose, hospitalInfo, user }) {
-  useLanguage();
+  const { language } = useLanguage();
   const [sosSent, setSosSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [incidentId, setIncidentId] = useState(null);
@@ -131,7 +131,9 @@ export default function EmergencySOSModal({ isOpen, onClose, hospitalInfo, user 
                 🚨 EMERGENCY CODE RED BROADCASTED!
               </h3>
               <p style={{ fontSize: '0.88rem', color: '#34d399', fontWeight: '600', marginBottom: '16px' }}>
-                हॉस्पिटल इमर्जन्सी वार्ड व ॲम्ब्युलन्स टीमला अलर्ट पाठवण्यात आला आहे.
+                {language === 'mr'
+                  ? 'हॉस्पिटल इमर्जन्सी वार्ड व ॲम्ब्युलन्स टीमला अलर्ट पाठवण्यात आला आहे.'
+                  : 'Alert dispatched to the Hospital Emergency Ward and Ambulance response team.'}
               </p>
               
               <div style={{
@@ -146,12 +148,12 @@ export default function EmergencySOSModal({ isOpen, onClose, hospitalInfo, user 
                 lineHeight: '1.6'
               }}>
                 {incidentId && (
-                  <div>• <strong>इन्सिडेंट ट्रॅकिंग आयडी:</strong> <span style={{ color: '#38bdf8', fontFamily: 'var(--font-mono)' }}>#EMERGENCY-{incidentId}</span></div>
+                  <div>• <strong>{language === 'mr' ? 'इन्सिडेंट ट्रॅकिंग आयडी:' : 'Incident Tracking ID:'}</strong> <span style={{ color: '#38bdf8', fontFamily: 'var(--font-mono)' }}>#EMERGENCY-{incidentId}</span></div>
                 )}
-                <div>• <strong>रुग्णाचे नाव:</strong> {user?.fullName || 'Emergency Walk-in / Caller'}</div>
-                <div>• <strong>समस्या:</strong> {selectedEmergencyType}</div>
-                <div>• <strong>प्राथमिकता:</strong> <span style={{ color: '#f43f5e', fontWeight: '700' }}>LEVEL-1 IMMEDIATE TRAUMA</span></div>
-                <div>• <strong>हॉस्पिटल हेल्पलाइन:</strong> {emergencyPhone}</div>
+                <div>• <strong>{language === 'mr' ? 'रुग्णाचे नाव:' : 'Patient Name:'}</strong> {user?.fullName || 'Emergency Walk-in / Caller'}</div>
+                <div>• <strong>{language === 'mr' ? 'समस्या:' : 'Condition:'}</strong> {selectedEmergencyType}</div>
+                <div>• <strong>{language === 'mr' ? 'प्राथमिकता:' : 'Priority:'}</strong> <span style={{ color: '#f43f5e', fontWeight: '700' }}>LEVEL-1 IMMEDIATE TRAUMA</span></div>
+                <div>• <strong>{language === 'mr' ? 'हॉस्पिटल हेल्पलाइन:' : 'Hospital Helpline:'}</strong> {emergencyPhone}</div>
               </div>
 
               <button
@@ -159,7 +161,7 @@ export default function EmergencySOSModal({ isOpen, onClose, hospitalInfo, user 
                 className="btn btn-primary"
                 style={{ width: '100%', padding: '12px' }}
               >
-                Close (बंद करा)
+                {language === 'mr' ? 'बंद करा (Close)' : 'Close'}
               </button>
             </div>
           ) : (
@@ -186,7 +188,9 @@ export default function EmergencySOSModal({ isOpen, onClose, hospitalInfo, user 
                 >
                   <Ambulance size={28} color="#fb7185" />
                   <span style={{ fontSize: '1.15rem', fontWeight: '800', color: '#fb7185' }}>108</span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>मोफत ॲम्ब्युलन्स सेवा (Free Ambulance)</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                    {language === 'mr' ? 'मोफत ॲम्ब्युलन्स सेवा' : 'Free Ambulance Service'}
+                  </span>
                 </a>
 
                 <a 
@@ -209,7 +213,9 @@ export default function EmergencySOSModal({ isOpen, onClose, hospitalInfo, user 
                 >
                   <PhoneCall size={28} color="#38bdf8" />
                   <span style={{ fontSize: '1.15rem', fontWeight: '800', color: '#38bdf8' }}>112</span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>राष्ट्रीय आपत्कालीन सेवा (National SOS)</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                    {language === 'mr' ? 'राष्ट्रीय आपत्कालीन सेवा' : 'National Emergency Helpline'}
+                  </span>
                 </a>
               </div>
 
@@ -243,7 +249,7 @@ export default function EmergencySOSModal({ isOpen, onClose, hospitalInfo, user 
               {/* Select Emergency Type */}
               <div>
                 <label className="form-label" style={{ fontSize: '0.82rem', marginBottom: '8px' }}>
-                  समस्येचा प्रकार निवडा (Select Emergency Condition):
+                  {language === 'mr' ? 'समस्येचा प्रकार निवडा:' : 'Select Emergency Condition:'}
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                   {[

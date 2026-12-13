@@ -274,12 +274,14 @@ export default function LiveOPDTracker({ user, onOpenPrescription, onBotUpdated,
       <div className="opd-doctor-bar" style={{ border: '1px solid rgba(16, 185, 129, 0.35)', background: 'rgba(16, 185, 129, 0.08)' }}>
         <div>
           <strong style={{ fontSize: '0.92rem' }}>
-            {own.queue_state === 'booked' ? 'रुग्णालयात पोहोचलात का? Self Check-In करा' : 'तुम्ही परत आलात का? पुन्हा रांगेत सामील व्हा'}
+            {own.queue_state === 'booked'
+              ? t('opd.arrivedPrompt', 'Arrived at the hospital? Check in now')
+              : t('opd.rejoinPrompt', 'Back at the hospital? Rejoin the queue')}
           </strong>
           <div className="opd-muted">
             {own.queue_state === 'booked'
-              ? `Token #${own.token_number} — क्लिक करताच तुम्ही थेट लाईव्ह रांगेत याल.`
-              : `Token #${own.token_number} — तुमचा जुना टोकन जपून रांगेत समाविष्ट केला जाईल.`}
+              ? `Token #${own.token_number} — ${t('opd.arrivedHint', 'Click to enter the live waiting queue right away.')}`
+              : `Token #${own.token_number} — ${t('opd.rejoinHint', 'Your original token number is preserved.')}`}
           </div>
         </div>
         <button

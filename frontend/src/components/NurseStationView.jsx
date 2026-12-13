@@ -229,7 +229,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
               className="btn btn-outline"
               style={{ display: 'flex', alignItems: 'center', gap: '6px', borderColor: '#38bdf8', color: '#38bdf8' }}
             >
-              <Users size={16} /> नर्स ड्युटी वाटप (Duty Dispatch)
+              <Users size={16} /> Nurse Duty Dispatch
             </button>
           )}
 
@@ -366,7 +366,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
             cursor: 'pointer'
           }}
         >
-          🏥 नर्स वॉर्ड/ICU वाटप व रोस्टर ({allNurses.filter(n => n.is_on_duty === 1).length} On Duty)
+          Nurse Ward/ICU Roster ({allNurses.filter(n => n.is_on_duty === 1).length} On Duty)
         </button>
       </div>
 
@@ -556,10 +556,10 @@ export default function NurseStationView({ user, hospitalInfo }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <div>
               <h3 style={{ fontSize: '1.15rem', fontWeight: '700', fontFamily: 'var(--font-display)' }}>
-                नर्स वॉर्ड/ICU वाटप व ड्युटी रोस्टर (Clinical Nursing Duty Matrix)
+                Clinical Nursing Duty Matrix
               </h3>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                कोणती नर्स कोणत्या ICU किंवा वॉर्डमध्ये कार्यरत आहे याची संपूर्ण माहिती
+                Overview of nurse assignments across ICUs and inpatient wards
               </p>
             </div>
 
@@ -569,7 +569,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
                 className="btn btn-primary btn-sm"
                 style={{ gap: '6px' }}
               >
-                <Users size={14} /> ड्युटी बदला (Reassign Nurse Duty)
+                <Users size={14} /> Reassign Nurse Duty
               </button>
             )}
           </div>
@@ -693,7 +693,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
               </div>
 
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: '600' }}>
-                PATIENT VITALS VERIFICATION (औषध देण्यापूर्वी व्हायटल्स तपासणी)
+                PATIENT VITALS VERIFICATION (Pre-Administration Check)
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
@@ -774,7 +774,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
 
             <form onSubmit={handleRecordVitals} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label className="form-label">Patient Name (रुग्ण) *</label>
+                <label className="form-label">Patient Name *</label>
                 {patientsList.length > 0 ? (
                   <select
                     className="form-input"
@@ -789,7 +789,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
                     }}
                     required
                   >
-                    <option value="">-- रुग्ण निवडा (Select Patient) --</option>
+                    <option value="">-- Select Patient --</option>
                     {patientsList.map(p => (
                       <option key={p.id} value={p.id}>
                         {p.full_name} ({p.phone || 'Phone N/A'})
@@ -810,7 +810,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
                 <div>
-                  <label className="form-label">Bed Number (बेड) *</label>
+                  <label className="form-label">Bed Number *</label>
                   {bedsList.length > 0 ? (
                     <select
                       className="form-input"
@@ -818,7 +818,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
                       onChange={(e) => setVitalsForm({ ...vitalsForm, bed_number: e.target.value })}
                       required
                     >
-                      <option value="">-- बेड निवडा --</option>
+                      <option value="">-- Select Bed --</option>
                       {bedsList.map(b => (
                         <option key={b.id} value={`${b.bed_number} (${b.ward_type})`}>
                           {b.bed_number} - {b.ward_type} ({b.status})
@@ -829,7 +829,7 @@ export default function NurseStationView({ user, hospitalInfo }) {
                     <input
                       type="text"
                       className="form-input"
-                      placeholder="उदा. Bed 101"
+                      placeholder="e.g. Bed 101"
                       value={vitalsForm.bed_number}
                       onChange={(e) => setVitalsForm({ ...vitalsForm, bed_number: e.target.value })}
                       required

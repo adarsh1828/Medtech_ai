@@ -25,7 +25,7 @@ import { useLanguage } from '../context/LanguageContext';
 import StaffDutyDispatchModal from './StaffDutyDispatchModal';
 
 export default function HousekeepingView({ user, hospitalInfo }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [tasks, setTasks] = useState([]);
   const [logs, setLogs] = useState([]);
   const [summary, setSummary] = useState(null);
@@ -311,7 +311,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
               className="btn btn-outline"
               style={{ borderColor: '#34d399', color: '#34d399', display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', fontWeight: '700' }}
             >
-              <Send size={16} /> काम वाटप करा (Dispatch Tasks)
+              <Send size={16} /> {language === 'mr' ? 'काम वाटप करा' : 'Dispatch Tasks'}
             </button>
           )}
 
@@ -374,7 +374,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
         <div className="glass-card stat-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <div className="stat-label">Overdue Alerts (लाल सूचना)</div>
+              <div className="stat-label">{language === 'mr' ? 'अतिदेय सूचना (Overdue Alerts)' : 'Overdue Alerts'}</div>
               <div className="stat-value" style={{ color: '#fb7185' }}>{summary?.overdueCount || 0}</div>
             </div>
             <div style={{ padding: '10px', borderRadius: '10px', background: 'rgba(244, 63, 94, 0.15)', color: '#fb7185' }}>
@@ -391,11 +391,13 @@ export default function HousekeepingView({ user, hospitalInfo }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#34d399', boxShadow: '0 0 10px #34d399' }} />
               <h3 style={{ fontSize: '1.1rem', fontWeight: '700', fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
-                सफाई काम वाटप व प्रगती (Dispatched Staff Tasks & Hygiene Board)
+                {language === 'mr' ? 'सफाई काम वाटप व प्रगती' : 'Dispatched Staff Tasks & Hygiene Board'}
               </h3>
             </div>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              Admin कडून सफाई कामगारांना सोपवलेली विशिष्ट कामे व त्यांचे रिअल-टाइम स्टेटस
+              {language === 'mr'
+                ? 'Admin कडून सफाई कामगारांना सोपवलेली विशिष्ट कामे व त्यांचे रिअल-टाइम स्टेटस'
+                : 'Real-time status of housekeeping tasks assigned by administration'}
             </p>
           </div>
 
@@ -405,14 +407,16 @@ export default function HousekeepingView({ user, hospitalInfo }) {
               className="btn btn-sm btn-primary"
               style={{ background: '#10b981', borderColor: '#10b981', gap: '6px' }}
             >
-              <Send size={14} /> नवीन काम वाटप (Assign Task)
+              <Send size={14} /> {language === 'mr' ? 'नवीन काम वाटप' : 'Assign Task'}
             </button>
           )}
         </div>
 
         {tasks.filter(t => t.assigned_cleaner_name || t.priority === 'urgent').length === 0 ? (
           <div style={{ padding: '18px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-            सध्या कोणतेही विशेष सफाई कार्य प्रलंबित नाही. सर्व स्वच्छता सामान्य वेळेनुसार सुरू आहे.
+            {language === 'mr'
+              ? 'सध्या कोणतेही विशेष सफाई कार्य प्रलंबित नाही. सर्व स्वच्छता सामान्य वेळेनुसार सुरू आहे.'
+              : 'No urgent or dispatched housekeeping tasks pending. Routine sanitization is on schedule.'}
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
@@ -456,7 +460,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                     </div>
 
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                      सफाई कर्मचारी: <strong style={{ color: '#38bdf8' }}>{t.assigned_cleaner_name || t.last_cleaned_by || 'Staff Cleaner'}</strong>
+                      {language === 'mr' ? 'सफाई कर्मचारी:' : 'Assigned Staff:'} <strong style={{ color: '#38bdf8' }}>{t.assigned_cleaner_name || t.last_cleaned_by || 'Staff Cleaner'}</strong>
                     </div>
 
                     {t.notes && (
@@ -472,7 +476,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                       fontWeight: '700',
                       color: isDone ? '#34d399' : isInProgress ? '#38bdf8' : '#fbbf24'
                     }}>
-                      {isDone ? '✓ पूर्ण (Completed)' : isInProgress ? '⏳ काम सुरू (In-Progress)' : '🟡 प्रलंबित (Pending)'}
+                      {isDone ? '✓ Completed' : isInProgress ? '⏳ In Progress' : '🟡 Pending'}
                     </span>
 
                     <div style={{ display: 'flex', gap: '6px' }}>
@@ -482,7 +486,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                           className="btn btn-outline btn-sm"
                           style={{ fontSize: '0.72rem', padding: '3px 8px', borderColor: '#38bdf8', color: '#38bdf8' }}
                         >
-                          काम सुरू करा
+                          {language === 'mr' ? 'काम सुरू करा' : 'Start Task'}
                         </button>
                       )}
 
@@ -492,7 +496,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                           className="btn btn-primary btn-sm"
                           style={{ fontSize: '0.72rem', padding: '3px 10px', gap: '4px' }}
                         >
-                          <QrCode size={12} /> QR स्कॅन
+                          <QrCode size={12} /> {language === 'mr' ? 'QR स्कॅन' : 'QR Scan'}
                         </button>
                       )}
                     </div>
@@ -766,7 +770,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                         backdropFilter: 'blur(6px)'
                       }}
                     >
-                      <VideoOff size={14} /> बंद करा
+                      <VideoOff size={14} /> {t('common.close', 'Close')}
                     </button>
 
                     <div style={{
@@ -781,7 +785,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                       zIndex: 12,
                       textShadow: '0 1px 4px rgba(0, 0, 0, 0.9)'
                     }}>
-                      📸 वॉर्डचा QR कोड फ्रेममध्ये धरा (Hold Area QR in Box)
+                      {language === 'mr' ? 'वॉर्डचा QR कोड फ्रेममध्ये धरा' : 'Hold Area QR Code inside frame'}
                     </div>
                   </div>
                 ) : (
@@ -799,7 +803,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                     {cameraLoading ? (
                       <>
                         <RefreshCw size={26} className="animate-spin" color="var(--primary)" />
-                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>कॅमेरा सुरू होत आहे... (Starting Camera Stream)</div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Starting Camera Stream...</div>
                       </>
                     ) : cameraError ? (
                       <>
@@ -811,7 +815,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                           className="btn btn-outline btn-sm"
                           style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}
                         >
-                          <Video size={14} /> पुन्हा कॅमेरा सुरू करा (Retry Camera)
+                          <Video size={14} /> Retry Camera
                         </button>
                       </>
                     ) : (
@@ -826,7 +830,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                           className="btn btn-primary btn-sm"
                           style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                         >
-                          <Video size={15} /> लाईव्ह कॅमेरा सुरू करा (Turn On Camera)
+                          <Video size={15} /> Turn On Camera
                         </button>
                       </>
                     )}
@@ -853,7 +857,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                     }}
                     title="Click to automatically verify task code"
                   >
-                    <Zap size={14} /> {selectedTask ? `${selectedTask.area_code} ऑटो-स्कॅन` : '⚡ थेट QR कोड भरा'}
+                    <Zap size={14} /> {selectedTask ? `${selectedTask.area_code} Auto-Fill` : 'Auto-Fill QR Code'}
                   </button>
                   <button
                     type="button"
@@ -869,7 +873,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                     }}
                     title="Open phone camera or select photo"
                   >
-                    <Camera size={14} /> 📱 मोबाईल फोटो स्कॅन
+                    <Camera size={14} /> Capture / Upload Photo
                   </button>
                   <input
                     type="file"
@@ -896,7 +900,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                     gap: '6px',
                     animation: 'fadeIn 0.2s ease-out'
                   }}>
-                    <CheckCircle2 size={16} color="#34d399" /> QR कोड यशस्वीरित्या डिटेक्ट झाला: {scannedCode}
+                    <CheckCircle2 size={16} color="#34d399" /> QR Code Detected: {scannedCode}
                   </div>
                 )}
 
@@ -919,7 +923,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                 {/* 4-Point Mandatory Hygiene Checklist */}
                 <div>
                   <label className="form-label" style={{ marginBottom: '8px' }}>
-                    Mandatory Sanitization Checklist (सर्व तपासण्या पूर्ण करा) *
+                    Mandatory Sanitization Checklist *
                   </label>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.85rem', color: 'var(--text-primary)', cursor: 'pointer' }}>
@@ -928,7 +932,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                         checked={checklist.mopping}
                         onChange={(e) => setChecklist({ ...checklist, mopping: e.target.checked })}
                       />
-                      <span>🧼 फरशी फिनाईलने पुसली (Floor Mopped with Disinfectant)</span>
+                      <span>{language === 'mr' ? 'फरशी फिनाईलने पुसली' : 'Floor Mopped with Disinfectant'}</span>
                     </label>
 
                     <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.85rem', color: 'var(--text-primary)', cursor: 'pointer' }}>
@@ -937,7 +941,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                         checked={checklist.linen}
                         onChange={(e) => setChecklist({ ...checklist, linen: e.target.checked })}
                       />
-                      <span>🛏️ बेडशीट व पिलो कव्हर बदलले (Linen & Pillow Cleaned)</span>
+                      <span>{language === 'mr' ? 'बेडशीट व पिलो कव्हर बदलले' : 'Linen & Pillow Covers Cleaned'}</span>
                     </label>
 
                     <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.85rem', color: 'var(--text-primary)', cursor: 'pointer' }}>
@@ -946,7 +950,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                         checked={checklist.dustbin}
                         onChange={(e) => setChecklist({ ...checklist, dustbin: e.target.checked })}
                       />
-                      <span>🗑️ बायोमेडिकल कचरा पेटी रिकामी केली (Dustbin Emptied)</span>
+                      <span>{language === 'mr' ? 'बायोमेडिकल कचरा पेटी रिकामी केली' : 'Biomedical Waste Dustbin Emptied'}</span>
                     </label>
 
                     <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.85rem', color: 'var(--text-primary)', cursor: 'pointer' }}>
@@ -955,7 +959,7 @@ export default function HousekeepingView({ user, hospitalInfo }) {
                         checked={checklist.sanitizer}
                         onChange={(e) => setChecklist({ ...checklist, sanitizer: e.target.checked })}
                       />
-                      <span>🧴 हँड सॅनिटायझर रिफिल केले (Sanitizer Refilled & Checked)</span>
+                      <span>{language === 'mr' ? 'हँड सॅनिटायझर रिफिल केले' : 'Hand Sanitizer Refilled & Checked'}</span>
                     </label>
                   </div>
                 </div>

@@ -19,7 +19,7 @@ import LiveOPDTracker from './LiveOPDTracker';
 import PatientEMRModal from './PatientEMRModal';
 
 export default function AppointmentsView({ user, onOpenBookModal, onOpenConsultation, onOpenPrescription }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [appointments, setAppointments] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -383,7 +383,7 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                       letterSpacing: '0.02em',
                       boxShadow: '0 2px 8px rgba(16, 185, 129, 0.2)'
                     }}>
-                      <CheckCircle2 size={14} /> तपासणी पूर्ण (Done)
+                      <CheckCircle2 size={14} /> {language === 'mr' ? 'तपासणी पूर्ण (Done)' : 'Completed'}
                     </span>
                   ) : isInCabin ? (
                     <span style={{
@@ -399,14 +399,14 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                       fontWeight: '800',
                       animation: 'pulse 2s infinite'
                     }}>
-                      <Radio size={14} /> 🩺 केबिनमध्ये तपासणी चालू
+                      <Radio size={14} /> {language === 'mr' ? 'केबिनमध्ये तपासणी चालू' : 'In Consultation'}
                     </span>
                   ) : (
                     <span className={`badge ${
                       appt.status === 'confirmed' ? 'badge-cyan' :
                       appt.status === 'scheduled' ? 'badge-amber' : 'badge-rose'
                     }`}>
-                      {appt.status === 'confirmed' ? 'निश्चित (Waiting)' : appt.status}
+                      {appt.status === 'confirmed' ? t('common.confirmed', 'Confirmed') : appt.status}
                     </span>
                   )}
                 </div>
@@ -415,7 +415,7 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: '600' }}>
-                      रुग्ण तपशील (Patient)
+                      {t('appointments.patientCol', 'Patient Details')}
                     </div>
                     <div 
                       onClick={() => {
@@ -439,7 +439,7 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
 
                   <div>
                     <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: '600' }}>
-                      उपचार करणारे डॉक्टर (Physician)
+                      {t('appointments.doctorCol', 'Attending Physician')}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
                       <img
@@ -452,7 +452,7 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                           {appt.doctor_name}
                         </div>
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '1px' }}>
-                          {appt.department_name} (रूम {appt.doctor_room})
+                          {appt.department_name} ({language === 'mr' ? `रूम ${appt.doctor_room}` : `Room ${appt.doctor_room}`})
                         </div>
                       </div>
                     </div>
@@ -482,7 +482,7 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
 
                 {/* Reason for visit */}
                 <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>
-                  <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>तक्रार / कारण: </span>
+                  <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>{t('appointments.reasonForVisit', 'Reason')}: </span>
                   {appt.reason_for_visit}
                 </div>
 
@@ -497,14 +497,14 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#34d399', fontWeight: '800' }}>
                       <CheckCircle2 size={16} />
-                      <span>तपासणी पूर्ण शेरा (Admin Remark):</span>
+                      <span>{language === 'mr' ? 'तपासणी पूर्ण शेरा (Remark):' : 'Consultation Summary:'}</span>
                     </div>
                     <div style={{ color: 'var(--text-primary)', marginTop: '3px', fontWeight: '600' }}>
-                      {appt.completion_remark || 'तपासणी यशस्वीरित्या पूर्ण झाली (Consultation Completed)'}
+                      {appt.completion_remark || (language === 'mr' ? 'तपासणी यशस्वीरित्या पूर्ण झाली' : 'Consultation Completed')}
                     </div>
                     {appt.completed_at && (
                       <div style={{ color: 'var(--text-secondary)', fontSize: '0.72rem', marginTop: '4px' }}>
-                        पूर्ण झालेली वेळ: {new Date(appt.completed_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                        {language === 'mr' ? 'पूर्ण झालेली वेळ:' : 'Completed at:'} {new Date(appt.completed_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
                       </div>
                     )}
                   </div>
@@ -521,11 +521,11 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#38bdf8', fontWeight: '800' }}>
                       <Radio size={16} className="animate-spin" />
-                      <span>डॉक्टरांच्या केबिनमध्ये तपासणी सुरू आहे</span>
+                      <span>{language === 'mr' ? 'डॉक्टरांच्या केबिनमध्ये तपासणी सुरू आहे' : 'Consultation currently in progress in cabin'}</span>
                     </div>
                     {appt.consultation_started_at && (
                       <div style={{ color: 'var(--text-secondary)', fontSize: '0.74rem', marginTop: '3px' }}>
-                        सुरू झालेली वेळ: {new Date(appt.consultation_started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {language === 'mr' ? 'सुरू झालेली वेळ:' : 'Started at:'} {new Date(appt.consultation_started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </div>
                     )}
                   </div>
@@ -560,7 +560,7 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                         className="btn btn-emerald btn-sm"
                         style={{ flex: 1, fontWeight: '700', fontSize: '0.8rem' }}
                       >
-                        <Stethoscope size={14} /> प्रिस्क्रिप्शन लिहा (Write Rx)
+                        <Stethoscope size={14} /> {language === 'mr' ? 'प्रिस्क्रिप्शन लिहा (Write Rx)' : 'Write Rx'}
                       </button>
 
                     </>
@@ -573,7 +573,7 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                       className="btn btn-outline btn-sm"
                       style={{ flex: 1, color: '#38bdf8', borderColor: 'rgba(6, 182, 212, 0.3)', fontWeight: '600' }}
                     >
-                      <FileText size={14} /> प्रिस्क्रिप्शन पहा (View Rx)
+                      <FileText size={14} /> {language === 'mr' ? 'प्रिस्क्रिप्शन पहा (View Rx)' : 'View Rx'}
                     </button>
                   )}
 
@@ -581,16 +581,19 @@ export default function AppointmentsView({ user, onOpenBookModal, onOpenConsulta
                   {isPatient && appt.status !== 'cancelled' && !isCompleted && !isInCabin && (
                     <button
                       onClick={() => {
-                        if (window.confirm('तुम्हाला ही अपॉइंटमेंट रद्द करायची आहे का? (Are you sure you want to cancel this appointment?)')) {
-                          handleUpdateStatus(appt.id, 'cancelled', isPatient ? 'रुग्णाकडून रद्द करण्यात आले (Cancelled by patient)' : 'अपॉइंटमेंट रद्द केली');
+                        const confirmMsg = language === 'mr'
+                          ? 'तुम्हाला ही अपॉइंटमेंट रद्द करायची आहे का?'
+                          : t('appointments.cancelConfirm', 'Are you sure you want to cancel this appointment?');
+                        if (window.confirm(confirmMsg)) {
+                          handleUpdateStatus(appt.id, 'cancelled', isPatient ? 'Cancelled by patient' : 'Appointment cancelled');
                         }
                       }}
                       disabled={actionLoading === appt.id}
                       className="btn btn-outline btn-sm"
                       style={{ color: '#fb7185', borderColor: 'rgba(244, 63, 94, 0.35)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                      title="Cancel Appointment"
+                      title={t('appointments.cancelAppointment', 'Cancel Appointment')}
                     >
-                      <XCircle size={14} /> <span>रद्द करा</span>
+                      <XCircle size={14} /> <span>{t('common.cancel', 'Cancel')}</span>
                     </button>
                   )}
                 </div>

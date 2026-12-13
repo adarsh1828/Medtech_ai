@@ -24,7 +24,7 @@ import { api } from '../api';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function LabReportsView({ user }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterCategory, setFilterCategory] = useState('All');
@@ -108,7 +108,7 @@ export default function LabReportsView({ user }) {
   const handleSaveReport = async (e) => {
     e.preventDefault();
     if (!newReport.patient_id || !newReport.test_id || !newReport.result_value.trim()) {
-      setFormError('कृपया रुग्ण, टेस्ट आणि चाचणीचा निकाल (Result) प्रविष्ट करा.');
+      setFormError(language === 'mr' ? 'कृपया रुग्ण, टेस्ट आणि चाचणीचा निकाल (Result) प्रविष्ट करा.' : 'Please select a patient, lab test, and enter the observed result value.');
       return;
     }
 
@@ -119,7 +119,7 @@ export default function LabReportsView({ user }) {
       await loadReports();
       setIsAddModalOpen(false);
     } catch (err) {
-      setFormError(err.message || 'लॅब रिपोर्ट सेव्ह करताना त्रुटी आली.');
+      setFormError(err.message || 'Failed to save lab report.');
     } finally {
       setSubmitting(false);
     }
@@ -130,9 +130,10 @@ export default function LabReportsView({ user }) {
     const valStr = String(rpt.result_value || '');
     const numVal = parseFloat(valStr.replace(/[^0-9.]/g, '')) || 0;
     const refStr = rpt.reference_range || '';
+    const isMr = language === 'mr';
 
     let status = 'normal';
-    let statusLabel = 'सामान्य (Normal / Within Range)';
+    let statusLabel = isMr ? 'सामान्य (Normal / Within Range)' : 'Normal (Within Reference Range)';
     let statusColor = '#10b981';
     let gaugePercent = 50;
     let simpleMeaning = '';
@@ -144,82 +145,121 @@ export default function LabReportsView({ user }) {
     if (lowerTest.includes('glucose') || lowerTest.includes('sugar') || lowerTest.includes('hba1c')) {
       if (numVal > 140 || (lowerTest.includes('fasting') && numVal > 100)) {
         status = 'elevated';
-        statusLabel = 'वाढलेले (Elevated / High Blood Sugar)';
+        statusLabel = isMr ? 'वाढलेले (Elevated / High Blood Sugar)' : 'Elevated (High Blood Glucose)';
         statusColor = '#f43f5e';
         gaugePercent = 85;
-        simpleMeaning = 'तुमच्या रक्तातील साखरेची पातळी सामान्य मर्यादेपेक्षा जास्त आहे. हे इन्सुलिनची कमतरता किंवा प्री-डायबेटिस/मधुमेहाचे लक्षण असू शकते.';
-        dietAdvice = [
+        simpleMeaning = isMr
+          ? 'तुमच्या रक्तातील साखरेची पातळी सामान्य मर्यादेपेक्षा जास्त आहे. हे इन्सुलिनची कमतरता किंवा प्री-डायबेटिस/मधुमेहाचे लक्षण असू शकते.'
+          : 'Your blood glucose level is above the normal reference range. This may indicate pre-diabetes or diabetes.';
+        dietAdvice = isMr ? [
           'साखर, गूळ, मिठाई, कोल्ड्रिंक्स आणि पांढरा भात मर्यादित करा.',
           'आहारात मेथी, कारले, जांभूळ बी पावडर आणि हिरव्या पालेभाज्यांचा समावेश करा.',
           'दररोज किमान ३० ते ४५ मिनिटे वेगाने चालण्याचा व्यायाम करा.'
+        ] : [
+          'Limit refined sugar, sweets, sugary drinks, and white rice.',
+          'Include leafy greens, bitter gourd, fenugreek, and high-fiber whole grains.',
+          'Walk briskly for at least 30–45 minutes daily.'
         ];
-        redFlags = ['अति तहान लागणे', 'वारंवार लघवी होणे', 'अचानक वजन कमी होणे किंवा थकवा'];
+        redFlags = isMr
+          ? ['अति तहान लागणे', 'वारंवार लघवी होणे', 'अचानक वजन कमी होणे किंवा थकवा']
+          : ['Excessive thirst', 'Frequent urination', 'Unexplained weight loss or fatigue'];
       } else {
         status = 'normal';
-        simpleMeaning = 'तुमच्या रक्तातील साखरेची पातळी अगदी व्यवस्थित आणि नियंत्रणात आहे.';
-        dietAdvice = ['सध्याचा संतुलित आहार आणि नियमित व्यायाम सुरू ठेवा.'];
-        redFlags = ['वार्षिक नियमित तपासणी करा.'];
+        simpleMeaning = isMr
+          ? 'तुमच्या रक्तातील साखरेची पातळी अगदी व्यवस्थित आणि नियंत्रणात आहे.'
+          : 'Your blood sugar level is within the healthy normal range.';
+        dietAdvice = [isMr ? 'सध्याचा संतुलित आहार आणि नियमित व्यायाम सुरू ठेवा.' : 'Maintain a balanced diet and regular physical activity.'];
+        redFlags = [isMr ? 'वार्षिक नियमित तपासणी करा.' : 'Continue routine annual checkups.'];
       }
     } else if (lowerTest.includes('hemoglobin') || lowerTest.includes('cbc') || lowerTest.includes('blood count')) {
       if (numVal > 0 && numVal < 11) {
         status = 'low';
-        statusLabel = 'कमी (Low Hemoglobin / Anemia)';
+        statusLabel = isMr ? 'कमी (Low Hemoglobin / Anemia)' : 'Low Hemoglobin (Possible Anemia)';
         statusColor = '#f59e0b';
         gaugePercent = 30;
-        simpleMeaning = 'शरीरातील रक्ताचे प्रमाण (Hb) सामान्यपेक्षा कमी आहे, ज्यामुळे ॲनिमिया (रक्तक्षय) होऊ शकतो आणि थकवा जाणवू शकतो.';
-        dietAdvice = [
+        simpleMeaning = isMr
+          ? 'शरीरातील रक्ताचे प्रमाण (Hb) सामान्यपेक्षा कमी आहे, ज्यामुळे ॲनिमिया (रक्तक्षय) होऊ शकतो आणि थकवा जाणवू शकतो.'
+          : 'Your hemoglobin (Hb) is below the standard range, which may indicate anemia and cause fatigue.';
+        dietAdvice = isMr ? [
           'आहारात लोहयुक्त (Iron-rich) पदार्थ वाढवा: पालक, बीट, खजूर, डाळिंब आणि गूळ-शेंगदाणे खा.',
           'व्हिटॅमिन सी साठी लिंबू आणि संत्री घ्या, ज्यामुळे लोह लवकर शोषले जाते.'
+        ] : [
+          'Increase iron-rich foods such as spinach, beetroot, dates, and pomegranate.',
+          'Pair meals with Vitamin C (citrus fruits) to improve iron absorption.'
         ];
-        redFlags = ['सतत चक्कर येणे', 'श्वास घेण्यास त्रास होणे', 'नखे आणि डोळे पांढरे दिसणे'];
+        redFlags = isMr
+          ? ['सतत चक्कर येणे', 'श्वास घेण्यास त्रास होणे', 'नखे आणि डोळे पांढरे दिसणे']
+          : ['Persistent dizziness', 'Shortness of breath on exertion', 'Pale skin or nails'];
       } else {
         status = 'normal';
-        simpleMeaning = 'तुमचे हिमोग्लोबिन आणि रक्तातील पेशी निरोगी मर्यादेत आहेत.';
-        dietAdvice = ['पौष्टिक आणि संतुलित आहाराचे सेवन सुरू ठेवा.'];
-        redFlags = ['काहीही काळजी करण्याचे कारण नाही.'];
+        simpleMeaning = isMr
+          ? 'तुमचे हिमोग्लोबिन आणि रक्तातील पेशी निरोगी मर्यादेत आहेत.'
+          : 'Your hemoglobin and blood cell counts are within healthy limits.';
+        dietAdvice = [isMr ? 'पौष्टिक आणि संतुलित आहाराचे सेवन सुरू ठेवा.' : 'Continue a nutritious, balanced diet.'];
+        redFlags = [isMr ? 'काहीही काळजी करण्याचे कारण नाही.' : 'No warning flags detected.'];
       }
     } else if (lowerTest.includes('creatinine') || lowerTest.includes('kidney') || lowerTest.includes('renal')) {
       if (numVal > 1.3) {
         status = 'elevated';
-        statusLabel = 'किंचित जास्त (Elevated / Kidney Filtration Alert)';
+        statusLabel = isMr ? 'किंचित जास्त (Elevated / Kidney Filtration Alert)' : 'Elevated (Kidney Filtration Alert)';
         statusColor = '#f43f5e';
         gaugePercent = 80;
-        simpleMeaning = 'किडनीचे कार्य (फिल्ट्रेशन) दर्शवणारा सिरम क्रिएटिनिन किंचित वाढलेला आहे. शरीरातील पाण्याची कमतरता किंवा किडनीवरील ताण यामुळे असे होऊ शकते.';
-        dietAdvice = [
+        simpleMeaning = isMr
+          ? 'किडनीचे कार्य (फिल्ट्रेशन) दर्शवणारा सिरम क्रिएटिनिन किंचित वाढलेला आहे. शरीरातील पाण्याची कमतरता किंवा किडनीवरील ताण यामुळे असे होऊ शकते.'
+          : 'Serum creatinine is slightly elevated, which can reflect dehydration or reduced renal filtration.';
+        dietAdvice = isMr ? [
           'डॉक्टरांच्या सल्ल्यानुसार पुरेसे पाणी (२ ते २.५ लिटर) प्या.',
           'अति मीठ आणि पेनकिलर (Painkiller) औषधांचे सेवन त्वरित टाळा.',
           'प्रथिनांचे (Protein) प्रमाण डॉक्टरांच्या सल्ल्याने नियंत्रित ठेवा.'
+        ] : [
+          'Stay adequately hydrated as advised by your physician.',
+          'Avoid excessive salt intake and unnecessary NSAID painkillers.',
+          'Consult your doctor regarding dietary protein limits.'
         ];
-        redFlags = ['पायांवर किंवा चेहऱ्यावर सूज येणे', 'लघवीचे प्रमाण अचानक कमी होणे'];
+        redFlags = isMr
+          ? ['पायांवर किंवा चेहऱ्यावर सूज येणे', 'लघवीचे प्रमाण अचानक कमी होणे']
+          : ['Swelling in feet or face', 'Sudden drop in urine output'];
       } else {
         status = 'normal';
-        simpleMeaning = 'किडनीचे फिल्ट्रेशन कार्य १००% सुरळीत चालू आहे.';
-        dietAdvice = ['रोज भरपूर पाणी पिण्याची सवय ठेवा.'];
-        redFlags = ['किडनीचे आरोग्य उत्तम आहे.'];
+        simpleMeaning = isMr ? 'किडनीचे फिल्ट्रेशन कार्य १००% सुरळीत चालू आहे.' : 'Kidney filtration parameters are within normal limits.';
+        dietAdvice = [isMr ? 'रोज भरपूर पाणी पिण्याची सवय ठेवा.' : 'Maintain healthy daily hydration.'];
+        redFlags = [isMr ? 'किडनीचे आरोग्य उत्तम आहे.' : 'Renal markers look healthy.'];
       }
     } else if (lowerTest.includes('lipid') || lowerTest.includes('cholesterol') || lowerTest.includes('triglyceride')) {
       if (numVal > 200) {
         status = 'elevated';
-        statusLabel = 'वाढलेले (High Cholesterol Alert)';
+        statusLabel = isMr ? 'वाढलेले (High Cholesterol Alert)' : 'Elevated (High Cholesterol Alert)';
         statusColor = '#f43f5e';
         gaugePercent = 85;
-        simpleMeaning = 'रक्तातील चरबीचे (कोलेस्ट्रॉल) प्रमाण वाढलेले आहे. दीर्घकाळ दुर्लक्ष केल्यास रक्तवाहिन्यांवर ताण येऊन हृदयाचे आरोग्य प्रभावित होऊ शकते.';
-        dietAdvice = [
+        simpleMeaning = isMr
+          ? 'रक्तातील चरबीचे (कोलेस्ट्रॉल) प्रमाण वाढलेले आहे. दीर्घकाळ दुर्लक्ष केल्यास रक्तवाहिन्यांवर ताण येऊन हृदयाचे आरोग्य प्रभावित होऊ शकते.'
+          : 'Blood cholesterol / lipid levels are elevated above target range, which increases long-term cardiovascular strain.';
+        dietAdvice = isMr ? [
           'तळलेले, तेलकट, बेकरी आणि जंक फूड पूर्णपणे टाळा.',
           'आहारात लसूण, अक्रोड, बदाम आणि ओट्सचा समावेश करा.',
           'वजन नियंत्रणात ठेवा आणि रोज एरोबिक व्यायाम करा.'
+        ] : [
+          'Avoid deep-fried, oily, and processed foods.',
+          'Add oats, walnuts, almonds, and soluble fiber to your diet.',
+          'Exercise regularly and monitor body weight.'
         ];
-        redFlags = ['छातीत जडपणा किंवा चालताना दम लागणे', 'अचानक घाम येणे'];
+        redFlags = isMr
+          ? ['छातीत जडपणा किंवा चालताना दम लागणे', 'अचानक घाम येणे']
+          : ['Chest tightness or breathlessness on walking', 'Sudden unexplained sweating'];
       } else {
         status = 'normal';
-        simpleMeaning = 'कोलेस्ट्रॉल आणि ट्रायग्लिसराइड्स सुरक्षित मर्यादेत आहेत.';
-        dietAdvice = ['कमी तेलाचा सकस आहार चालू ठेवा.'];
-        redFlags = ['हृदयाचे आरोग्य सामान्य आहे.'];
+        simpleMeaning = isMr ? 'कोलेस्ट्रॉल आणि ट्रायग्लिसराइड्स सुरक्षित मर्यादेत आहेत.' : 'Cholesterol and lipid levels are within a safe range.';
+        dietAdvice = [isMr ? 'कमी तेलाचा सकस आहार चालू ठेवा.' : 'Continue a heart-healthy low-oil diet.'];
+        redFlags = [isMr ? 'हृदयाचे आरोग्य सामान्य आहे.' : 'Lipid cardiovascular risk appears normal.'];
       }
     } else {
-      simpleMeaning = `अहवालातील मूल्य ${rpt.result_value} ${rpt.units || ''} हे संदर्भ मर्यादा (${refStr || 'मानक'}) नुसार नोंदवले गेले आहे.`;
-      dietAdvice = ['सकस, ताजे आणि घरगुती अन्न सेवन करा.', 'पुरेशी झोप आणि ताणतणावमुक्त जीवनशैली ठेवा.'];
-      redFlags = ['कोणतीही नवीन लक्षणे आढळल्यास संबंधित डॉक्टरांशी संपर्क साधा.'];
+      simpleMeaning = isMr
+        ? `अहवालातील मूल्य ${rpt.result_value} ${rpt.units || ''} हे संदर्भ मर्यादा (${refStr || 'मानक'}) नुसार नोंदवले गेले आहे.`
+        : `Reported value ${rpt.result_value} ${rpt.units || ''} recorded against reference range (${refStr || 'standard'}).`;
+      dietAdvice = isMr
+        ? ['सकस, ताजे आणि घरगुती अन्न सेवन करा.', 'पुरेशी झोप आणि ताणतणावमुक्त जीवनशैली ठेवा.']
+        : ['Eat balanced, fresh home-cooked meals.', 'Ensure adequate sleep and low-stress routine.'];
+      redFlags = [isMr ? 'कोणतीही नवीन लक्षणे आढळल्यास संबंधित डॉक्टरांशी संपर्क साधा.' : 'Consult your physician if any new symptoms appear.'];
     }
 
     setExplainedData({
@@ -326,7 +366,7 @@ export default function LabReportsView({ user }) {
           <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
           <input
             type="text"
-            placeholder="रुग्ण किंवा टेस्ट शोधा..."
+            placeholder={t('labReports.searchPlaceholder', 'Search patient or test...')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="form-input"
@@ -339,14 +379,14 @@ export default function LabReportsView({ user }) {
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-secondary)' }}>
           <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px' }} color="var(--primary)" />
-          <div>प्रयोगशाळा निकाल लोड होत आहेत... (Loading laboratory records)</div>
+          <div>{t('common.loading', 'Loading laboratory records...')}</div>
         </div>
       ) : filteredReports.length === 0 ? (
         <div className="glass-card" style={{ textAlign: 'center', padding: '48px' }}>
           <FlaskConical size={36} color="var(--text-muted)" style={{ margin: '0 auto 12px auto' }} />
-          <h3>कोणतेही लॅब रिपोर्ट्स आढळले नाहीत</h3>
+          <h3>{t('labReports.noReports', 'No Lab Reports Found')}</h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-            निवडलेल्या फिल्टरनुसार कोणतेही अहवाल उपलब्ध नाहीत.
+            No diagnostic reports match the selected filter.
           </p>
         </div>
       ) : (
@@ -455,7 +495,7 @@ export default function LabReportsView({ user }) {
                   }}
                 >
                   <Sparkles size={15} color="#c084fc" />
-                  <span>🤖 AI द्वारे अहवाल समजावून घ्या (AI Explainer)</span>
+                  <span>{language === 'mr' ? 'AI द्वारे अहवाल समजावून घ्या' : 'Explain Report with AI'}</span>
                 </button>
               </div>
             );
@@ -475,7 +515,7 @@ export default function LabReportsView({ user }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FlaskConical size={20} color="var(--primary)" />
                 <h3 style={{ fontSize: '1.15rem', fontWeight: '700', margin: 0 }}>
-                  नवीन लॅब चाचणी निकाल नोंदवा (Add Lab Result)
+                  {t('labReports.recordNewBtn', 'Record Lab Result')}
                 </h3>
               </div>
               <button
@@ -503,17 +543,17 @@ export default function LabReportsView({ user }) {
             <form onSubmit={handleSaveReport} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {/* Patient Selection */}
               <div>
-                <label className="form-label">रुग्ण निवडा (Select Patient) *</label>
+                <label className="form-label">{t('labReports.patient', 'Select Patient')} *</label>
                 <select
                   className="form-input"
                   value={newReport.patient_id}
                   onChange={(e) => setNewReport({ ...newReport, patient_id: e.target.value })}
                   required
                 >
-                  <option value="">-- रुग्ण निवडा --</option>
+                  <option value="">-- Select Patient --</option>
                   {patients.map(p => (
                     <option key={p.id} value={p.id}>
-                      {p.full_name} ({p.gender || 'रुग्ण'}, {p.phone || 'Phone N/A'})
+                      {p.full_name} ({p.gender || 'Patient'}, {p.phone || 'Phone N/A'})
                     </option>
                   ))}
                 </select>
@@ -521,14 +561,14 @@ export default function LabReportsView({ user }) {
 
               {/* Lab Test Selection */}
               <div>
-                <label className="form-label">लॅब टेस्ट निवडा (Select Test) *</label>
+                <label className="form-label">{t('labReports.testName', 'Select Lab Test')} *</label>
                 <select
                   className="form-input"
                   value={newReport.test_id}
                   onChange={handleTestChange}
                   required
                 >
-                  <option value="">-- चाचणी निवडा --</option>
+                  <option value="">-- Select Test --</option>
                   {labTests.map(t => (
                     <option key={t.id} value={t.id}>
                       {t.test_name} ({t.category} • {t.test_code})
@@ -540,18 +580,18 @@ export default function LabReportsView({ user }) {
               {/* Observed Value & Date */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label className="form-label">चाचणी निकाल (Result Value) *</label>
+                  <label className="form-label">{t('labReports.resultValue', 'Result Value')} *</label>
                   <input
                     type="text"
                     className="form-input"
-                    placeholder="उदा. 14.5 g/dL किंवा 105 mg/dL"
+                    placeholder="e.g. 14.5 g/dL or 105 mg/dL"
                     value={newReport.result_value}
                     onChange={(e) => setNewReport({ ...newReport, result_value: e.target.value })}
                     required
                   />
                 </div>
                 <div>
-                  <label className="form-label">चाचणी तारीख (Date) *</label>
+                  <label className="form-label">{t('labReports.testDate', 'Test Date')} *</label>
                   <input
                     type="date"
                     className="form-input"
@@ -565,35 +605,35 @@ export default function LabReportsView({ user }) {
               {/* Reference Range & Status */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label className="form-label">Reference Range</label>
+                  <label className="form-label">{t('labReports.normalRange', 'Reference Range')}</label>
                   <input
                     type="text"
                     className="form-input"
-                    placeholder="उदा. 12.0 - 16.0 g/dL"
+                    placeholder="e.g. 12.0 - 16.0 g/dL"
                     value={newReport.reference_range}
                     onChange={(e) => setNewReport({ ...newReport, reference_range: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className="form-label">स्थिती (Status) *</label>
+                  <label className="form-label">{t('labReports.status', 'Status')} *</label>
                   <select
                     className="form-input"
                     value={newReport.status}
                     onChange={(e) => setNewReport({ ...newReport, status: e.target.value })}
                   >
-                    <option value="completed">Completed (पूर्ण)</option>
-                    <option value="pending">Pending (प्रलंबित)</option>
+                    <option value="completed">{t('common.completed', 'Completed')}</option>
+                    <option value="pending">{t('common.pending', 'Pending')}</option>
                   </select>
                 </div>
               </div>
 
               {/* Clinical Remarks */}
               <div>
-                <label className="form-label">Clinical Remarks / शेरा</label>
+                <label className="form-label">{t('labReports.remarks', 'Clinical Remarks')}</label>
                 <textarea
                   className="form-input"
                   rows={2}
-                  placeholder="उदा. Within normal physiological limits. No acute abnormality."
+                  placeholder="e.g. Within normal physiological limits. No acute abnormality."
                   value={newReport.remarks}
                   onChange={(e) => setNewReport({ ...newReport, remarks: e.target.value })}
                 />
@@ -607,7 +647,7 @@ export default function LabReportsView({ user }) {
                   className="btn btn-outline"
                   style={{ flex: 1 }}
                 >
-                  रद्द करा (Cancel)
+                  {t('common.cancel', 'Cancel')}
                 </button>
                 <button
                   type="submit"
@@ -615,7 +655,7 @@ export default function LabReportsView({ user }) {
                   className="btn btn-primary"
                   style={{ flex: 2, fontWeight: '700' }}
                 >
-                  {submitting ? 'जतन करत आहे...' : 'निकाल जतन करा (Save Result)'}
+                  {submitting ? t('common.loading', 'Saving...') : t('common.save', 'Save Result')}
                 </button>
               </div>
             </form>

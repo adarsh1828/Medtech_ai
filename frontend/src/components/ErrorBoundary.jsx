@@ -62,10 +62,10 @@ export default class ErrorBoundary extends React.Component {
             </div>
 
             <h2 style={{ fontSize: '1.4rem', fontWeight: '800', marginBottom: '8px', color: '#fff' }}>
-              काहीतरी तांत्रिक अडचण आली (Display Error)
+              Something Went Wrong (Display Error)
             </h2>
             <p style={{ fontSize: '0.9rem', color: '#94a3b8', lineHeight: '1.6', marginBottom: '20px' }}>
-              ॲप्लिकेशन रेंडर होताना अनपेक्षित त्रुटी आली आहे. खालील बटनावर क्लिक करून तुम्ही कॅशे (Cache) क्लिअर करून ॲप रीस्टार्ट करू शकता.
+              An unexpected rendering error occurred. Click below to reload or reset the local app cache.
             </p>
 
             {this.state.error?.message && (
@@ -102,7 +102,7 @@ export default class ErrorBoundary extends React.Component {
                   cursor: 'pointer'
                 }}
               >
-                <RefreshCw size={16} /> रीलोड (Reload)
+                <RefreshCw size={16} /> Reload Page
               </button>
               <button
                 onClick={this.handleReset}
@@ -121,7 +121,7 @@ export default class ErrorBoundary extends React.Component {
                   boxShadow: '0 4px 15px rgba(6, 182, 212, 0.35)'
                 }}
               >
-                <LogOut size={16} /> कॅशे रीसेट (Reset & Clear)
+                <LogOut size={16} /> Reset &amp; Clear Cache
               </button>
             </div>
           </div>

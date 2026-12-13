@@ -209,7 +209,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
-              एकूण नोंदणीकृत रुग्ण (Total Patients)
+              {t('dashboard.totalPatients', 'Total Patients')}
             </span>
             <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-cyan-bg)', color: 'var(--accent-cyan)', flexShrink: 0 }}>
               <Users size={18} />
@@ -219,7 +219,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
             {overview?.totalPatients ?? '--'}
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--accent-emerald)', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '600' }}>
-            <ArrowUpRight size={14} /> रिअल-टाइम ईएचआर रेकॉर्ड्स
+            <ArrowUpRight size={14} /> {t('dashboard.realTimeEhr', 'Real-Time EHR Records')}
           </div>
         </div>
 
@@ -240,7 +240,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
-              आजच्या ओपीडी भेटी (Today's Visits)
+              {t('dashboard.appointmentsToday', "Today's Visits")}
             </span>
             <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-emerald-bg)', color: 'var(--accent-emerald)', flexShrink: 0 }}>
               <Calendar size={18} />
@@ -250,7 +250,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
             {overview?.appointmentsToday ?? '--'}
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: '500' }}>
-            कन्सल्टेशन आणि टोकन ट्रॅकिंग
+            {t('dashboard.tokenQueueRunning', 'Consultation & live token tracking')}
           </div>
         </div>
 
@@ -271,7 +271,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
-              ड्युटीवर डॉक्टर्स (On-Duty Doctors)
+              {t('dashboard.doctorsOnDuty', 'On-Duty Doctors')}
             </span>
             <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-amber-bg)', color: 'var(--accent-amber)', flexShrink: 0 }}>
               <Stethoscope size={18} />
@@ -281,7 +281,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
             {overview?.doctorsOnDuty ?? 0} <span style={{ fontSize: '1rem', fontWeight: '500', color: 'var(--text-secondary)' }}>/ {overview?.totalDoctors ?? 0}</span>
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--accent-amber)', fontWeight: '600' }}>
-            बोर्ड सर्टिफाइड तज्ज्ञ डॉक्टर
+            {t('dashboard.deptsCovered', 'Board-certified specialist physicians')}
           </div>
         </div>
 
@@ -302,7 +302,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
-              बेड ऑक्युपन्सी (Bed Occupancy)
+              {t('dashboard.bedOccupancy', 'Bed Occupancy')}
             </span>
             <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-violet-bg)', color: 'var(--accent-violet)', flexShrink: 0 }}>
               <BedDouble size={18} />
@@ -312,7 +312,7 @@ export default function DashboardView({ user, setActiveTab, onOpenBookModal, onO
             {overview?.occupancyRate ?? 0}%
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: '500' }}>
-            {overview?.occupiedBeds ?? 0} ॲडमिट • {overview?.availableBeds ?? 0} रिकामे बेड्स
+            {overview?.occupiedBeds ?? 0} {t('common.occupied', 'Occupied')} • {overview?.availableBeds ?? 0} {t('common.available', 'Available')}
           </div>
         </div>
       </div>

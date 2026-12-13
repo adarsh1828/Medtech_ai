@@ -157,8 +157,10 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
     } catch (err) {
       if (err.pendingApproval || err.status === 'pending') {
         setPendingApprovalNotice({
-          title: 'अर्ज प्रशासकीय मान्यतेसाठी प्रलंबित आहे (Pending Approval)',
-          message: err.message || 'तुमचा अर्ज हॉस्पिटल प्रशासकाच्या मान्यतेसाठी प्रलंबित आहे. ॲडमिनने मान्यता दिल्यानंतरच तुम्ही लॉगिन करू शकाल.',
+          title: language === 'mr' ? 'अर्ज प्रशासकीय मान्यतेसाठी प्रलंबित आहे (Pending Approval)' : 'Application Pending Administrator Approval',
+          message: err.message || (language === 'mr'
+            ? 'तुमचा अर्ज हॉस्पिटल प्रशासकाच्या मान्यतेसाठी प्रलंबित आहे. ॲडमिनने मान्यता दिल्यानंतरच तुम्ही लॉगिन करू शकाल.'
+            : 'Your application is awaiting administrator verification. You will be able to sign in once approved.'),
           email: email
         });
       } else {
@@ -226,8 +228,10 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
       const res = await api.registerDoctor({ ...docForm });
       if (res.pendingApproval) {
         setPendingApprovalNotice({
-          title: 'डॉक्टर नोंदणी अर्ज दाखल झाला! (Physician Application Submitted)',
-          message: 'तुमचा डॉक्टर अर्ज प्रशासकीय पडताळणीसाठी पाठवण्यात आला आहे. हॉस्पिटल ॲडमिनिस्ट्रेटरने मंजुरी दिल्यावर तुमचे लॉगिन सुरू होईल.',
+          title: language === 'mr' ? 'डॉक्टर नोंदणी अर्ज दाखल झाला! (Physician Application Submitted)' : 'Physician Application Submitted',
+          message: language === 'mr'
+            ? 'तुमचा डॉक्टर अर्ज प्रशासकीय पडताळणीसाठी पाठवण्यात आला आहे. हॉस्पिटल ॲडमिनिस्ट्रेटरने मंजुरी दिल्यावर तुमचे लॉगिन सुरू होईल.'
+            : 'Your physician application has been sent for administrative review. Sign-in is enabled once approved by the hospital administrator.',
           email: docForm.email
         });
         setTab('login');
@@ -276,8 +280,10 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
       const res = await api.registerNurse(nurseForm);
       if (res.pendingApproval) {
         setPendingApprovalNotice({
-          title: 'परिचारिका (Nurse) नोंदणी अर्ज दाखल झाला!',
-          message: 'तुमचा स्टाफ नर्स अर्ज प्रशासकीय पडताळणीसाठी पाठवण्यात आला आहे. हॉस्पिटल ॲडमिनिस्ट्रेटरने मंजुरी दिल्यावर तुमचे लॉगिन सुरू होईल.',
+          title: language === 'mr' ? 'परिचारिका (Nurse) नोंदणी अर्ज दाखल झाला!' : 'Nurse Registration Application Submitted',
+          message: language === 'mr'
+            ? 'तुमचा स्टाफ नर्स अर्ज प्रशासकीय पडताळणीसाठी पाठवण्यात आला आहे. हॉस्पिटल ॲडमिनिस्ट्रेटरने मंजुरी दिल्यावर तुमचे लॉगिन सुरू होईल.'
+            : 'Your staff nurse application has been submitted for administrative verification and will be activated upon approval.',
           email: nurseForm.email
         });
         setTab('login');
@@ -305,8 +311,10 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
       const res = await api.registerCleaning(cleanerForm);
       if (res.pendingApproval) {
         setPendingApprovalNotice({
-          title: 'स्वच्छता कर्मचारी नोंदणी अर्ज दाखल झाला!',
-          message: 'तुमचा स्वच्छता कर्मचारी अर्ज प्रशासकीय पडताळणीसाठी पाठवण्यात आला आहे. हॉस्पिटल ॲडमिनिस्ट्रेटरने मंजुरी दिल्यावर तुमचे लॉगिन सुरू होईल.',
+          title: language === 'mr' ? 'स्वच्छता कर्मचारी नोंदणी अर्ज दाखल झाला!' : 'Sanitation Staff Application Submitted',
+          message: language === 'mr'
+            ? 'तुमचा स्वच्छता कर्मचारी अर्ज प्रशासकीय पडताळणीसाठी पाठवण्यात आला आहे. हॉस्पिटल ॲडमिनिस्ट्रेटरने मंजुरी दिल्यावर तुमचे लॉगिन सुरू होईल.'
+            : 'Your housekeeping staff application has been submitted for administrative review and will be activated once approved.',
           email: cleanerForm.email
         });
         setTab('login');
@@ -839,7 +847,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                   <KeyRound size={26} />
                 </div>
                 <h2 style={{ fontSize: '1.5rem', fontFamily: 'var(--font-display)', fontWeight: '700', color: 'var(--text-primary)' }}>
-                  Password Recovery / पासवर्ड रीसेट
+                  {language === 'mr' ? 'पासवर्ड रीसेट (Password Recovery)' : 'Password Recovery'}
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '4px' }}>
                   Secure 3-step verification to reset your medical portal password
@@ -897,7 +905,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                     ⚡ {t('auth.instantAccess', 'Quick Profile Credentials')}
                   </span>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                    क्लिक करा माहिती भरण्यासाठी (डायरेक्ट लॉगिन नाही)
+                    {language === 'mr' ? 'क्लिक करा माहिती भरण्यासाठी (डायरेक्ट लॉगिन नाही)' : 'Click to auto-fill credentials'}
                   </span>
                 </div>
 
@@ -1053,12 +1061,14 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                   }}>
                     <CheckCircle2 size={15} color="#38bdf8" />
                     <span>
-                      {selectedRole === 'patient' && '👤 Rahul Patil (Patient) चे क्रेडेंशियल्स भरले आहेत.'}
-                      {selectedRole === 'doctor' && '🩺 Dr. Rajesh Deshmukh (Doctor) चे क्रेडेंशियल्स भरले आहेत.'}
-                      {selectedRole === 'nurse' && '👩‍⚕️ Sister Sunita Sharma (Staff Nurse) चे क्रेडेंशियल्स भरले आहेत.'}
-                      {selectedRole === 'cleaning' && '🧹 Ramesh Shinde (Sanitation Staff) चे क्रेडेंशियल्स भरले आहेत.'}
-                      {selectedRole === 'admin' && '🛡️ Adarsh Surya (Admin & Medical Director) चे क्रेडेंशियल्स भरले आहेत.'}
-                      {' '}लॉगिन करण्यासाठी खालील <strong>"Sign In to Hospital Portal"</strong> बटण दाबा.
+                      {selectedRole === 'patient' && (language === 'mr' ? 'Rahul Patil (Patient) चे क्रेडेंशियल्स भरले आहेत.' : 'Credentials filled for Rahul Patil (Patient).')}
+                      {selectedRole === 'doctor' && (language === 'mr' ? 'Dr. Rajesh Deshmukh (Doctor) चे क्रेडेंशियल्स भरले आहेत.' : 'Credentials filled for Dr. Rajesh Deshmukh (Doctor).')}
+                      {selectedRole === 'nurse' && (language === 'mr' ? 'Sister Sunita Sharma (Staff Nurse) चे क्रेडेंशियल्स भरले आहेत.' : 'Credentials filled for Sister Sunita Sharma (Staff Nurse).')}
+                      {selectedRole === 'cleaning' && (language === 'mr' ? 'Ramesh Shinde (Sanitation Staff) चे क्रेडेंशियल्स भरले आहेत.' : 'Credentials filled for Ramesh Shinde (Sanitation Staff).')}
+                      {selectedRole === 'admin' && (language === 'mr' ? 'Adarsh Surya (Admin & Medical Director) चे क्रेडेंशियल्स भरले आहेत.' : 'Credentials filled for Adarsh Surya (Admin & Medical Director).')}
+                      {' '}{language === 'mr'
+                        ? <>लॉगिन करण्यासाठी खालील <strong>&ldquo;Sign In to Hospital Portal&rdquo;</strong> बटण दाबा.</>
+                        : <>Click <strong>&ldquo;Sign In to Hospital Portal&rdquo;</strong> below to continue.</>}
                     </span>
                   </div>
                 )}
@@ -1084,7 +1094,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                       gap: '6px'
                     }}
                   >
-                    ← Back to Sign In / लॉगिनकडे परत जा
+                    {language === 'mr' ? '← लॉगिनकडे परत जा' : '← Back to Sign In'}
                   </button>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                     Step {forgotStep} of 3
@@ -1289,7 +1299,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                   </div>
                   {pendingApprovalNotice.email && (
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '6px' }}>
-                      नोंदणीकृत ईमेल: <strong>{pendingApprovalNotice.email}</strong>
+                      {language === 'mr' ? 'नोंदणीकृत ईमेल:' : 'Registered Email:'} <strong>{pendingApprovalNotice.email}</strong>
                     </div>
                   )}
                 </div>
@@ -1332,7 +1342,9 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <span style={{ fontWeight: '700', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <AlertTriangle size={15} />
-                            ⚠️ चेतावणी: तुमच्याकडे अजून {loginSecurityInfo.remainingAttempts} प्रयत्न शिल्लक आहेत!
+                            {language === 'mr'
+                              ? `चेतावणी: तुमच्याकडे अजून ${loginSecurityInfo.remainingAttempts} प्रयत्न शिल्लक आहेत!`
+                              : `Warning: ${loginSecurityInfo.remainingAttempts} login attempts remaining!`}
                           </span>
                           <span style={{
                             fontSize: '0.72rem',
@@ -1342,7 +1354,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                             background: 'rgba(245, 158, 11, 0.25)',
                             color: '#fef08a'
                           }}>
-                            {loginSecurityInfo.remainingAttempts}/10 संधी
+                            {loginSecurityInfo.remainingAttempts}/10 {language === 'mr' ? 'संधी' : 'left'}
                           </span>
                         </div>
 
@@ -1367,7 +1379,9 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                         </div>
 
                         <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: '1.4' }}>
-                          🔒 <strong>सायबर सुरक्षा नियम:</strong> १० वेळा चुकीचा पासवर्ड प्रविष्ट केल्यास तुमचा IP ॲड्रेस १५ मिनिटांसाठी ब्लॉक केला जाईल.
+                          {language === 'mr'
+                            ? <><strong>सायबर सुरक्षा नियम:</strong> १० वेळा चुकीचा पासवर्ड प्रविष्ट केल्यास तुमचा IP ॲड्रेस १५ मिनिटांसाठी ब्लॉक केला जाईल.</>
+                            : <><strong>Security Policy:</strong> Entering an incorrect password 10 times temporarily locks your IP address for 15 minutes.</>}
                         </div>
                       </div>
                     )}
@@ -1387,13 +1401,17 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                       }}>
                         <div style={{ fontWeight: '800', fontSize: '0.85rem', color: '#f87171', display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <ShieldAlert size={16} color="#ef4444" />
-                          🚫 सायबर सुरक्षा: IP ॲड्रेस तात्पुरता ब्लॉक केला आहे!
+                          {language === 'mr' ? 'सायबर सुरक्षा: IP ॲड्रेस तात्पुरता ब्लॉक केला आहे!' : 'Security Lockout: IP Address Temporarily Blocked'}
                         </div>
                         <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: '1.45' }}>
-                          सलग १० वेळा चुकीचा पासवर्ड टाकल्यामुळे सायबर सुरक्षेसाठी तुमचा IP पुढील <strong>{loginSecurityInfo.lockedMinutes || 15} मिनिटांसाठी</strong> ब्लॉक करण्यात आला आहे.
+                          {language === 'mr'
+                            ? <>सलग १० वेळा चुकीचा पासवर्ड टाकल्यामुळे सायबर सुरक्षेसाठी तुमचा IP पुढील <strong>{loginSecurityInfo.lockedMinutes || 15} मिनिटांसाठी</strong> ब्लॉक करण्यात आला आहे.</>
+                            : <>Due to 10 consecutive failed login attempts, your IP address is temporarily locked for <strong>{loginSecurityInfo.lockedMinutes || 15} minutes</strong>.</>}
                         </div>
                         <div style={{ fontSize: '0.72rem', color: '#38bdf8', marginTop: '4px' }}>
-                          💡 पासवर्ड आठवत नसल्यास खालील <strong>"पासवर्ड विसरलात का? (Forgot Password)"</strong> वर क्लिक करून OTP द्वारे त्वरित रीसेट करू शकता.
+                          {language === 'mr'
+                            ? <>पासवर्ड आठवत नसल्यास खालील <strong>&ldquo;Forgot Password&rdquo;</strong> वर क्लिक करून OTP द्वारे त्वरित रीसेट करू शकता.</>
+                            : <>Forgot your password? Click <strong>&ldquo;Forgot Password?&rdquo;</strong> below to reset it via OTP.</>}
                         </div>
                       </div>
                     )}
@@ -1451,7 +1469,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                         borderRadius: '6px',
                         transition: 'color 0.15s ease'
                       }}
-                      title={showPassword ? "Hide Password / पासवर्ड लपवा" : "Show Password / पासवर्ड पाहा"}
+                      title={showPassword ? 'Hide Password' : 'Show Password'}
                       aria-label={showPassword ? "Hide Password" : "Show Password"}
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1481,7 +1499,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                         gap: '4px'
                       }}
                     >
-                      <KeyRound size={13} /> Forgot Password? / पासवर्ड विसरलात?
+                      <KeyRound size={13} /> {language === 'mr' ? 'पासवर्ड विसरलात?' : 'Forgot Password?'}
                     </button>
                   </div>
                 </div>
@@ -1545,7 +1563,9 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                       color: 'var(--text-secondary)',
                       marginBottom: '16px'
                     }}>
-                      नोंदणीकृत ईमेल प्रविष्ट करा. पासवर्ड रीसेट करण्यासाठी आम्ही ६-अंकी व्हेरिफिकेशन OTP पाठवू.
+                      {language === 'mr'
+                        ? 'नोंदणीकृत ईमेल प्रविष्ट करा. पासवर्ड रीसेट करण्यासाठी आम्ही ६-अंकी व्हेरिफिकेशन OTP पाठवू.'
+                        : 'Enter your registered email address. We will send a 6-digit verification OTP to reset your password.'}
                     </div>
 
                     <div className="form-group" style={{ marginBottom: '16px' }}>
@@ -1586,7 +1606,9 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                       color: 'var(--text-secondary)',
                       marginBottom: '16px'
                     }}>
-                      ६-अंकी कोड <strong>{forgotEmail}</strong> वर पाठवला आहे. (Valid for 10 minutes)
+                      {language === 'mr'
+                        ? <>६-अंकी कोड <strong>{forgotEmail}</strong> वर पाठवला आहे. (Valid for 10 minutes)</>
+                        : <>A 6-digit verification code has been sent to <strong>{forgotEmail}</strong> (valid for 10 minutes).</>}
                     </div>
 
                     {forgotOtpHint && (
@@ -1690,7 +1712,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                     </div>
 
                     <div className="form-group" style={{ marginBottom: '14px' }}>
-                      <label className="form-label">New Password (नवीन पासवर्ड) *</label>
+                      <label className="form-label">{language === 'mr' ? 'नवीन पासवर्ड (New Password) *' : 'New Password *'}</label>
                       <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                         <input
                           type={showForgotNewPassword ? 'text' : 'password'}
@@ -1724,7 +1746,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                     </div>
 
                     <div className="form-group" style={{ marginBottom: '18px' }}>
-                      <label className="form-label">Confirm New Password (पासवर्डची पुन्हा खात्री करा) *</label>
+                      <label className="form-label">{language === 'mr' ? 'पासवर्डची पुन्हा खात्री करा *' : 'Confirm New Password *'}</label>
                       <input
                         type={showForgotNewPassword ? 'text' : 'password'}
                         required
@@ -1816,7 +1838,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                           borderRadius: '6px',
                           transition: 'color 0.15s ease'
                         }}
-                        title={showRegPassword ? "Hide Password / पासवर्ड लपवा" : "Show Password / पासवर्ड पाहा"}
+                        title={showRegPassword ? 'Hide Password' : 'Show Password'}
                         aria-label={showRegPassword ? "Hide Password" : "Show Password"}
                       >
                         {showRegPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1926,14 +1948,16 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                   </div>
 
                   <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '8px', color: 'var(--text-primary)' }}>
-                    नोंदणी अर्ज सुरक्षित दाखल झाला!
+                    {language === 'mr' ? 'नोंदणी अर्ज सुरक्षित दाखल झाला!' : 'Registration Application Submitted!'}
                   </h3>
                   <p style={{ fontSize: '0.88rem', color: '#38bdf8', fontWeight: '600', marginBottom: '14px' }}>
                     Awaiting Hospital Administrator Approval
                   </p>
                   
                   <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: '1.6', maxWidth: '420px', margin: '0 auto 20px' }}>
-                    सुरक्षेच्या कारणास्तव आणि रुग्णांच्या डेटा सुरक्षिततेसाठी, ॲडमिन कडून तुमच्या प्रमाणपत्रांची व माहितीची पडताळणी झाल्यानंतरच डॉक्टर पोर्टल सक्रिय केले जाईल.
+                    {language === 'mr'
+                      ? 'सुरक्षेच्या कारणास्तव आणि रुग्णांच्या डेटा सुरक्षिततेसाठी, ॲडमिन कडून तुमच्या प्रमाणपत्रांची व माहितीची पडताळणी झाल्यानंतरच डॉक्टर पोर्टल सक्रिय केले जाईल.'
+                      : 'For security and patient data protection, your doctor portal access will be activated once the hospital administrator verifies your credentials.'}
                   </p>
 
                   <div style={{
@@ -1945,7 +1969,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                     color: 'var(--text-muted)',
                     marginBottom: '20px'
                   }}>
-                    नोंदणीकृत ईमेल: <strong style={{ color: 'var(--text-primary)' }}>{registeredDoctorEmail}</strong>
+                    {language === 'mr' ? 'नोंदणीकृत ईमेल:' : 'Registered Email:'} <strong style={{ color: 'var(--text-primary)' }}>{registeredDoctorEmail}</strong>
                   </div>
 
                   <button
@@ -1960,7 +1984,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                     className="btn btn-primary"
                     style={{ width: '100%', padding: '12px' }}
                   >
-                    लॉगिन पृष्ठावर जा (Go to Login)
+                    {language === 'mr' ? 'लॉगिन पृष्ठावर जा (Go to Login)' : 'Go to Login'}
                   </button>
                 </div>
               ) : (
@@ -1977,7 +2001,9 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                 }}>
                   <Shield size={20} color="#38bdf8" />
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                    <strong>सुरक्षा सूचना:</strong> नवीन नोंदणीकृत डॉक्टरांचे खाते हॉस्पिटल ॲडमिनच्या मंजुरीनंतरच (Approval) सक्रिय होईल.
+                    {language === 'mr'
+                      ? <><strong>सुरक्षा सूचना:</strong> नवीन नोंदणीकृत डॉक्टरांचे खाते हॉस्पिटल ॲडमिनच्या मंजुरीनंतरच (Approval) सक्रिय होईल.</>
+                      : <><strong>Security Notice:</strong> Newly registered doctor accounts require hospital administrator approval before sign-in is enabled.</>}
                   </div>
                 </div>
 
@@ -2035,7 +2061,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                           borderRadius: '6px',
                           transition: 'color 0.15s ease'
                         }}
-                        title={showRegPassword ? "Hide Password / पासवर्ड लपवा" : "Show Password / पासवर्ड पाहा"}
+                        title={showRegPassword ? 'Hide Password' : 'Show Password'}
                         aria-label={showRegPassword ? "Hide Password" : "Show Password"}
                       >
                         {showRegPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -2202,7 +2228,7 @@ export default function AuthPage({ onLoginSuccess, hospitalInfo }) {
                           borderRadius: '6px',
                           transition: 'color 0.15s ease'
                         }}
-                        title={showRegPassword ? "Hide Password / पासवर्ड लपवा" : "Show Password / पासवर्ड पाहा"}
+                        title={showRegPassword ? 'Hide Password' : 'Show Password'}
                         aria-label={showRegPassword ? "Hide Password" : "Show Password"}
                       >
                         {showRegPassword ? <EyeOff size={18} /> : <Eye size={18} />}

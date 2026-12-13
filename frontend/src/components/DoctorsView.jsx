@@ -248,7 +248,7 @@ export default function DoctorsView({ user, onBookWithDoctor, onOpenOnboardDocto
           }}>
             <ShieldAlert size={20} color="#fbbf24" />
             <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>सुरक्षा पडताळणी (Security Verification):</strong> डॉक्टर, परिचारिका (Nurse), किंवा स्वच्छता कर्मचाऱ्याने ऑनलाइन अर्ज केल्यावर तुम्ही "Approve" करेपर्यंत ते हॉस्पिटलच्या ॲपमध्ये लॉगिन करू शकत नाहीत.
+              <strong style={{ color: 'var(--text-primary)' }}>Security Verification:</strong> Doctors, nurses, and sanitation staff who register online cannot sign in until an administrator approves their account.
             </div>
           </div>
 
@@ -330,7 +330,7 @@ export default function DoctorsView({ user, onBookWithDoctor, onOpenOnboardDocto
                   <div className="glass-card" style={{ textAlign: 'center', padding: '56px 20px' }}>
                     <ShieldCheck size={44} color="#10b981" style={{ margin: '0 auto 12px auto' }} />
                     <h3 style={{ fontSize: '1.2rem', fontWeight: '700', marginBottom: '6px' }}>
-                      सर्व डॉक्टर खाती पडताळलेली आहेत!
+                      All doctor accounts are verified!
                     </h3>
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                       There are currently no doctor registration applications awaiting approval.
@@ -448,7 +448,7 @@ export default function DoctorsView({ user, onBookWithDoctor, onOpenOnboardDocto
                   <div className="glass-card" style={{ textAlign: 'center', padding: '56px 20px' }}>
                     <ShieldCheck size={44} color="#818cf8" style={{ margin: '0 auto 12px auto' }} />
                     <h3 style={{ fontSize: '1.2rem', fontWeight: '700', marginBottom: '6px' }}>
-                      सर्व परिचारिका (Nurse) खाती पडताळलेली आहेत!
+                      All nurse accounts are verified!
                     </h3>
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                       There are currently no nurse registration applications awaiting approval.
@@ -558,7 +558,7 @@ export default function DoctorsView({ user, onBookWithDoctor, onOpenOnboardDocto
                   <div className="glass-card" style={{ textAlign: 'center', padding: '56px 20px' }}>
                     <ShieldCheck size={44} color="#fbbf24" style={{ margin: '0 auto 12px auto' }} />
                     <h3 style={{ fontSize: '1.2rem', fontWeight: '700', marginBottom: '6px' }}>
-                      सर्व स्वच्छता कर्मचारी खाती पडताळलेली आहेत!
+                      All sanitation staff accounts are verified!
                     </h3>
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                       There are currently no sanitation staff registration applications awaiting approval.

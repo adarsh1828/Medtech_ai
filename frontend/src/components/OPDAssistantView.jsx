@@ -136,7 +136,7 @@ export default function OPDAssistantView({ user }) {
         ].map(([title, rows]) => <div className="opd-card" key={title}><h3>{title} ({rows.length})</h3>{!rows.length && <p className="opd-muted">No patients</p>}{rows.map(q => <article key={q.id} className="opd-patient">
           <strong>#{q.token_number} · {q.patient_name}</strong><p>{labels[q.queue_state]}{q.returned_at ? ' · returned patient' : ''}{q.prescription_id ? ' · Rx ready' : q.queue_state === 'completed' ? ' · Rx not issued' : ''}</p>
           <div className="opd-row">
-            {q.queue_state === 'booked' && button('Hajar nondva · Check in', 'check_in', q, session.state === 'closed')}
+            {q.queue_state === 'booked' && button('Check in Patient', 'check_in', q, session.state === 'closed')}
             {q.queue_state === 'waiting' && button('Call patient', 'call', q, !running || !!active || waiting[0]?.id !== q.id)}
             {q.queue_state === 'called' && button('Recall patient', 'recall', q, !running)}
             {q.queue_state === 'called' && button('Patient In', 'patient_in', q, !running)}

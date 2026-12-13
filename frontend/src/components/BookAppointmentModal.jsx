@@ -18,7 +18,7 @@ export default function BookAppointmentModal({
   preselectedDocId,
   preselectedReason
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [departments, setDepartments] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [patients, setPatients] = useState([]);
@@ -60,22 +60,22 @@ export default function BookAppointmentModal({
 
     if (lower.includes('chest') || lower.includes('heart') || lower.includes('छातीत') || lower.includes('धडधड') || lower.includes('सीने') || lower.includes('कळ')) {
       suggestedCode = 'CARD';
-      explanation = 'हृदयरोग (Cardiology)';
+      explanation = language === 'mr' ? 'हृदयरोग (Cardiology)' : 'Cardiology';
     } else if (lower.includes('stroke') || lower.includes('headache') || lower.includes('डोकेदुखी') || lower.includes('पक्षाघात') || lower.includes('चक्कर') || lower.includes('फिट')) {
       suggestedCode = 'NEUR';
-      explanation = 'मेंदू व मज्जारज्जू (Neurology)';
+      explanation = language === 'mr' ? 'मेंदू व मज्जारज्जू (Neurology)' : 'Neurology';
     } else if (lower.includes('fracture') || lower.includes('bone') || lower.includes('ankle') || lower.includes('हाड') || lower.includes('फ्रॅक्चर') || lower.includes('मुरगळणे') || lower.includes('सांधे')) {
       suggestedCode = 'ORTH';
-      explanation = 'हाडांचे विकार व फ्रॅक्चर (Orthopedics)';
+      explanation = language === 'mr' ? 'हाडांचे विकार व फ्रॅक्चर (Orthopedics)' : 'Orthopedics';
     } else if (lower.includes('child') || lower.includes('baby') || lower.includes('लहान मूल') || lower.includes('बाळ') || lower.includes('बच्चा')) {
       suggestedCode = 'PED';
-      explanation = 'बालरोग विभाग (Pediatrics)';
+      explanation = language === 'mr' ? 'बालरोग विभाग (Pediatrics)' : 'Pediatrics';
     } else if (lower.includes('asthma') || lower.includes('breath') || lower.includes('दमा') || lower.includes('धाप') || lower.includes('खोकला')) {
       suggestedCode = 'PULM';
-      explanation = 'श्वसनविकार व दमा (Pulmonology)';
+      explanation = language === 'mr' ? 'श्वसनविकार व दमा (Pulmonology)' : 'Pulmonology';
     } else if (lower.includes('stomach') || lower.includes('vomit') || lower.includes('पोटदुखी') || lower.includes('उलटी') || lower.includes('कावीळ')) {
       suggestedCode = 'GAST';
-      explanation = 'पोट व पचनसंस्था विकार (Gastroenterology)';
+      explanation = language === 'mr' ? 'पोट व पचनसंस्था विकार (Gastroenterology)' : 'Gastroenterology';
     }
 
     if (suggestedCode) {
@@ -355,7 +355,11 @@ export default function BookAppointmentModal({
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Sparkles size={14} />
-                  <span>AI शिफारस: लक्षणांनुसार <strong>{aiSuggestion.explanation}</strong> विभाग योग्य वाटतो.</span>
+                  <span>
+                    {language === 'mr'
+                      ? <>AI शिफारस: लक्षणांनुसार <strong>{aiSuggestion.explanation}</strong> विभाग योग्य वाटतो.</>
+                      : <>AI Recommendation: Symptoms match the <strong>{aiSuggestion.explanation}</strong> department.</>}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -367,7 +371,7 @@ export default function BookAppointmentModal({
                   className="btn btn-outline btn-xs"
                   style={{ borderColor: '#fbbf24', color: '#fbbf24', padding: '3px 8px', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
                 >
-                  विभागात बदला
+                  {language === 'mr' ? 'विभागात बदला' : 'Switch Department'}
                 </button>
               </div>
             )}

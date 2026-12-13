@@ -178,7 +178,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      alert('तुमच्या ब्राउझरमध्ये व्हॉईस डिक्टेशन उपलब्ध नाही. कृपया Google Chrome किंवा Microsoft Edge वापरा.');
+      alert('Voice dictation is not supported in this browser. Please use Google Chrome or Microsoft Edge.');
       return;
     }
 
@@ -190,7 +190,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
 
       setVoiceTarget(target);
       setIsListening(true);
-      setSpeechTranscript('ऐकत आहे... (Listening to doctor)...');
+      setSpeechTranscript('Listening to doctor...');
 
       rec.onresult = (event) => {
         let currentText = '';
@@ -224,7 +224,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
   };
 
   const applySpokenTranscriptToRx = () => {
-    if (speechTranscript && speechTranscript !== 'ऐकत आहे... (Listening to doctor)...') {
+    if (speechTranscript && speechTranscript !== 'Listening to doctor...') {
       parseSpeechToPrescription(speechTranscript);
       setSpeechTranscript('');
     }
@@ -479,7 +479,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
                 }}
               >
                 {isListening && voiceTarget === 'diagnosis' ? <Radio size={12} className="heartbeat-icon" /> : <Mic size={12} />}
-                {isListening && voiceTarget === 'diagnosis' ? 'ऐकत आहे (Recording...)' : 'बोलून लिहा (Voice)'}
+                {isListening && voiceTarget === 'diagnosis' ? 'Recording...' : 'Voice Input'}
               </button>
             </div>
             <input
@@ -513,7 +513,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
                   }}
                 >
                   {isListening && voiceTarget === 'notes' ? <Radio size={12} className="heartbeat-icon" /> : <Mic size={12} />}
-                  {isListening && voiceTarget === 'notes' ? 'ऐकत आहे' : 'Voice'}
+                  {isListening && voiceTarget === 'notes' ? 'Listening...' : 'Voice'}
                 </button>
               </div>
               <textarea
@@ -551,7 +551,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f87171', fontWeight: '800', fontSize: '0.9rem' }}>
                 <AlertOctagon size={20} color="#ef4444" />
-                <span>⚠️ रुग्ण औषध ॲलर्जी रडार अलर्ट (ALLERGY CONFLICT DETECTED)</span>
+                <span>Patient Drug Allergy Conflict Alert</span>
               </div>
               {allergyAlerts.map((al, idx) => (
                 <div key={idx} style={{ fontSize: '0.82rem', color: '#fecaca', lineHeight: '1.4' }}>
@@ -559,7 +559,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
                 </div>
               ))}
               <div style={{ fontSize: '0.76rem', color: '#fef08a', fontStyle: 'italic', marginTop: '2px' }}>
-                शिफारस: कृपया हे औषध बदलून ॲलर्जी-मुक्त सुरक्षित पर्याय निवडा.
+                Recommendation: Replace this medication with a safe allergy-free alternative.
               </div>
             </div>
           )}
@@ -596,10 +596,10 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
                     color: isListening && voiceTarget === 'rx' ? '#f87171' : '#c084fc',
                     boxShadow: isListening && voiceTarget === 'rx' ? '0 0 15px rgba(239, 68, 68, 0.4)' : 'none'
                   }}
-                  title="बोलून औषधे डिक्टेट करा"
+                  title="Dictate prescription medications"
                 >
                   {isListening && voiceTarget === 'rx' ? <MicOff size={15} /> : <Mic size={15} />}
-                  <span>{isListening && voiceTarget === 'rx' ? 'डिक्टेशन थांबवा (Stop)' : '🎙️ AI बोलून लिहा (Voice Rx)'}</span>
+                  <span>{isListening && voiceTarget === 'rx' ? 'Stop Dictation' : 'AI Voice Rx'}</span>
                 </button>
 
                 <button
@@ -628,7 +628,7 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#c084fc', fontSize: '0.8rem', fontWeight: '700' }}>
                     <Radio size={16} className="heartbeat-icon" color="#ec4899" />
-                    <span>AI व्हॉईस डिक्टेशन चालू आहे (Listening live speech)...</span>
+                    <span>AI Voice Dictation Active (Listening live speech)...</span>
                   </div>
                   <button
                     type="button"
@@ -636,14 +636,14 @@ export default function ConsultationModal({ isOpen, onClose, appointment, onSucc
                     className="btn btn-sm"
                     style={{ background: '#8b5cf6', color: '#fff', fontSize: '0.75rem', padding: '4px 10px' }}
                   >
-                    ✓ टेबलमध्ये भरा (Add to Table)
+                    Add to Rx Table
                   </button>
                 </div>
                 <div style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontStyle: 'italic', background: 'var(--bg-card-subtle)', border: '1px solid var(--border-subtle)', padding: '8px 12px', borderRadius: '6px' }}>
-                  "{speechTranscript || 'उदा: Paracetamol 650mg twice daily for 3 days after meals...'}"
+                  "{speechTranscript || 'e.g. Paracetamol 650mg twice daily for 3 days after meals...'}"
                 </div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                  💡 टीप: डॉक्टर औषधाचे नाव, डोस (उदा. 500mg), फ्रिक्वेन्सी (twice daily) आणि दिवस (3 days) स्पष्ट बोला.
+                  Tip: Speak the medication name, dosage (e.g. 500mg), frequency (twice daily), and duration (3 days) clearly.
                 </div>
               </div>
             )}

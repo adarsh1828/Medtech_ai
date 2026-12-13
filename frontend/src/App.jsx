@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { api, getStoredUser, setStoredUser, setStoredToken, removeStoredToken, removeStoredUser } from './api';
+import { useLanguage } from './context/LanguageContext';
 import Sidebar from './components/Sidebar';
 import TopHeader from './components/TopHeader';
 const DashboardView = lazy(() => import('./components/DashboardView'));
@@ -37,6 +38,7 @@ import {
 } from 'lucide-react';
 
 function HospitalApp() {
+  const { language } = useLanguage();
   const [user, setUser] = useState(() => getStoredUser());
   const [activeTab, setActiveTab] = useState(() => {
     const stored = getStoredUser();
@@ -537,10 +539,12 @@ function HospitalApp() {
 
             <div>
               <h3 style={{ margin: '0 0 8px 0', fontSize: '1.25rem', color: '#fbbf24', fontWeight: '800' }}>
-                सत्र सुरक्षा चेतावणी (Auto-Logout Warning)
+                {language === 'mr' ? 'सत्र सुरक्षा चेतावणी (Auto-Logout Warning)' : 'Session Security Warning (Auto-Logout)'}
               </h3>
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-                सुरक्षा कारणास्तव, १४ मिनिटांपासून कोणतीही हालचाल नसल्याने तुमचे सत्र आपोआप बंद (Auto-Logout) होणार आहे.
+                {language === 'mr'
+                  ? 'सुरक्षा कारणास्तव, १४ मिनिटांपासून कोणतीही हालचाल नसल्याने तुमचे सत्र आपोआप बंद (Auto-Logout) होणार आहे.'
+                  : 'For your security, your session will automatically sign out due to 14 minutes of inactivity.'}
               </p>
             </div>
 
@@ -555,7 +559,9 @@ function HospitalApp() {
             }}>
               <ShieldAlert size={20} color="#fbbf24" />
               <span style={{ fontSize: '0.92rem', color: '#fef08a', fontWeight: '700' }}>
-                सत्र बंद होण्यास उर्वरित वेळ: {idleSecondsRemaining} सेकंद
+                {language === 'mr'
+                  ? `सत्र बंद होण्यास उर्वरित वेळ: ${idleSecondsRemaining} सेकंद`
+                  : `Auto-logout in: ${idleSecondsRemaining} seconds`}
               </span>
             </div>
 
@@ -572,7 +578,7 @@ function HospitalApp() {
                   color: '#fb7185'
                 }}
               >
-                लॉगआउट करा
+                {language === 'mr' ? 'लॉगआउट करा' : 'Sign Out Now'}
               </button>
               <button
                 type="button"
@@ -585,7 +591,7 @@ function HospitalApp() {
                   fontWeight: '700'
                 }}
               >
-                सत्र सुरू ठेवा
+                {language === 'mr' ? 'सत्र सुरू ठेवा' : 'Stay Signed In'}
               </button>
             </div>
           </div>

@@ -278,7 +278,7 @@ export default function StaffDutyDispatchModal({ isOpen, onClose, initialTab = '
               cursor: 'pointer'
             }}
           >
-            <HeartPulse size={16} /> नर्स वॉर्ड/ICU वाटप ({nurses.length} Nurses)
+            <HeartPulse size={16} /> Nurse Ward/ICU Allocation ({nurses.length} Nurses)
           </button>
 
           <button
@@ -297,7 +297,7 @@ export default function StaffDutyDispatchModal({ isOpen, onClose, initialTab = '
               cursor: 'pointer'
             }}
           >
-            <Sparkles size={16} /> सफाई काम वाटप व टास्क ({cleaners.length} Staff)
+            <Sparkles size={16} /> Housekeeping Duty & Tasks ({cleaners.length} Staff)
           </button>
         </div>
 
@@ -566,7 +566,7 @@ export default function StaffDutyDispatchModal({ isOpen, onClose, initialTab = '
               {/* Right Column: Dispatch Specific Cleaning Task */}
               <form onSubmit={handleDispatchCleaningTask} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <h4 style={{ fontSize: '0.95rem', fontWeight: '700', margin: 0, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Send size={16} /> तातडीने टास्क पाठवा (Dispatch Cleaning Task)
+                  <Send size={16} /> Dispatch Cleaning Task
                 </h4>
 
                 <div>
